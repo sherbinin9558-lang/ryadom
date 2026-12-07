@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   bootstrap-lockfile:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/e2e-mobile-ci'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/qa/e2e-mobile-ci' || github.ref == 'refs/heads/feature/initial-project-upload')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -27,17 +27,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Generate and commit lockfile when missing
+      - name: Refresh and commit npm lockfile
         run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "build: add npm lockfile"
-            git push
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already current."
           else
-            echo "package-lock.json already exists."
+            git commit -m "build: refresh npm lockfile"
+            git push
           fi
 
   verify:
@@ -56,12 +56,8 @@ jobs:
           node-version: 22
       - run: node --check public/sw.js
       - run: npm ci --no-audit --no-fund
-      - name: Report dependency advisories
-        run: |
-          npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x => typeof x === 'string' ? x : {name:x.name,title:x.title,url:x.url,range:x.range})}));"
-      - name: Block vulnerable production dependencies
-        run: npm audit --omit=dev --audit-level=moderate
+      - name: Audit all dependencies
+        run: npm audit --audit-level=moderate
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
