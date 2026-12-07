@@ -32,6 +32,44 @@ test('desktop: filters are usable and expose their selected state', async ({ pag
   await expect(favorites).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('keyboard: primary controls can be reached and show a visible focus indicator', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+
+  const favorites = page.getByRole('button', { name: /Избранное/ });
+  await page.keyboard.press('Tab');
+  await expect(favorites).toBeFocused();
+  await expect.poll(() => favorites.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe('3px');
+
+  const firstAgeOption = page.getByRole('button', { name: /0–1 год/ });
+  await page.keyboard.press('Tab');
+  await expect(firstAgeOption).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(firstAgeOption).toHaveAttribute('aria-pressed', 'true');
+
+  await expect(page.getByRole('group', { name: 'Возраст ребёнка' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Ситуация' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Где вы сейчас?' })).toBeVisible();
+});
+
+test('reflow: 640 CSS pixels (200% desktop-zoom equivalent) and 320px have no horizontal overflow', async ({ page }) => {
+  for (const width of [640, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Подбор занятий' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Возраст ребёнка' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Ситуация' })).toBeVisible();
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+  }
+});
+
 test('mobile 320px: page has no horizontal overflow and controls remain visible', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/');
@@ -62,7 +100,6 @@ test('mobile 375px: filters fit and can be changed by touch-style click', async 
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
 });
-
 
 test('PWA: app shell opens after the browser goes offline', async ({ page, context }) => {
   await page.goto('/');
