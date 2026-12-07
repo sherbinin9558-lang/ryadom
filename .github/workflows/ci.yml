@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, design/premium-family-ui, qa/mobile-accessibility, feature/initial-project-upload, qa/e2e-mobile-ci, fix/ci-and-activity-safety, feat/activity-editorial-contract]
+    branches: [main, develop, design/premium-family-ui, qa/mobile-accessibility, feature/initial-project-upload, qa/e2e-mobile-ci, fix/ci-and-activity-safety, feat/activity-editorial-contract, fix/pwa-cache-and-offline]
   pull_request:
-    branches: [main, develop, feature/initial-project-upload, fix/ci-and-activity-safety]
+    branches: [main, develop, feature/initial-project-upload, fix/ci-and-activity-safety, feat/activity-editorial-contract]
 
 permissions:
   contents: read
