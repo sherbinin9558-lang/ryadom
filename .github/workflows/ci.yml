@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, develop, design/premium-family-ui]
+    branches: [main, develop, design/premium-family-ui, qa/mobile-accessibility]
   pull_request:
     branches: [main, develop]
 permissions:
