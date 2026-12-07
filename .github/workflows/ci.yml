@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, design/premium-family-ui, qa/mobile-accessibility, feature/initial-project-upload, qa/e2e-mobile-ci]
+    branches: [main, develop, design/premium-family-ui, qa/mobile-accessibility, feature/initial-project-upload, qa/e2e-mobile-ci, fix/ci-and-activity-safety]
   pull_request:
     branches: [main, develop, feature/initial-project-upload]
 
