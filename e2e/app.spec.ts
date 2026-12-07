@@ -207,3 +207,24 @@ test('accessibility: small text color tokens meet 4.5:1 contrast against white',
     expect(result.ratio, result.selector).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+test('favorites: a published safe activity can be saved and remains after reload', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Рассматривание прочной детской книги' }) });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('button', { name: 'В избранное' })).toBeVisible();
+
+  await card.getByRole('button', { name: 'В избранное' }).click();
+  await expect(card.getByRole('button', { name: 'Убрать из избранного' })).toBeVisible();
+  await expect(page.locator('.favorite-number')).toHaveText('1');
+
+  await page.getByRole('button', { name: /Избранное/ }).click();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: /Избранное/ }).click();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+  await expect(page.locator('.favorite-number')).toHaveText('1');
+});
