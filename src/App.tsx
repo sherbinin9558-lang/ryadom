@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recommendActivities } from './activities/recommend';
-import { ACTIVITY_CATEGORY_LABELS, type AgeRange, type AdultParticipation, type Material, type Place, type RecommendationInput, type Situation } from './activities/types';
+import { ACTIVITY_CATEGORY_LABELS, type AdultParticipation, type Material, type Place, type RecommendationInput, type Situation } from './activities/types';
 import { ACTIVITY_CATALOG } from './data/activities';
 
 const FAVORITES_KEY = 'ryadom:favorites:v1';
@@ -11,11 +11,6 @@ function readFavorites(): string[] {
   } catch { return []; }
 }
 
-const AGE_OPTIONS: { value: AgeRange; label: string; detail: string }[] = [
-  { value: '0-1', label: '0–1 год', detail: 'Малыш' },
-  { value: '1-3', label: '1–3 года', detail: 'Первые открытия' },
-  { value: '3-6', label: '3–6 лет', detail: 'Маленький исследователь' },
-];
 const TIME_OPTIONS: { value: 5 | 10 | 20 | 40 | null; label: string }[] = [
   { value: 5, label: '5 минут' }, { value: 10, label: '10 минут' },
   { value: 20, label: '20 минут' }, { value: 40, label: '40 минут' },
@@ -23,7 +18,6 @@ const TIME_OPTIONS: { value: 5 | 10 | 20 | 40 | null; label: string }[] = [
 ];
 
 export default function App() {
-  const [ageRange, setAgeRange] = useState<AgeRange>('3-6');
   const [situation, setSituation] = useState<Situation>('calm');
   const [place, setPlace] = useState<Place>('home');
   const [timeMinutes, setTimeMinutes] = useState<5 | 10 | 20 | 40 | null>(20);
@@ -35,8 +29,8 @@ export default function App() {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const detailsTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const input: RecommendationInput = { ageRange, situation, place, timeMinutes, ...(materials.length === 0 ? {} : { materials }), ...(adultParticipation === 'any' ? {} : { adultParticipation }) };
-  const result = useMemo(() => recommendActivities(ACTIVITY_CATALOG, input), [ageRange, situation, place, timeMinutes, materials, adultParticipation]);
+  const input: RecommendationInput = { situation, place, timeMinutes, ...(materials.length === 0 ? {} : { materials }), ...(adultParticipation === 'any' ? {} : { adultParticipation }) };
+  const result = useMemo(() => recommendActivities(ACTIVITY_CATALOG, input), [situation, place, timeMinutes, materials, adultParticipation]);
   const allEligible = useMemo(() => recommendActivities(ACTIVITY_CATALOG, {}), []);
   const activeActivity = ACTIVITY_CATALOG.find((item) => item.id === activeActivityId) ?? null;
   const toggleMaterial = (value: Material) => {
@@ -87,7 +81,7 @@ export default function App() {
 
       <section className="welcome-strip" aria-label="О приложении">
         <div className="welcome-mark" aria-hidden="true"><span>✳</span></div>
-        <div><strong>Время быть рядом</strong><p>Подберите простое занятие под настроение, возраст и то, что есть под рукой.</p></div>
+        <div><strong>Время быть рядом</strong><p>Подберите простое занятие под настроение и то, что есть под рукой.</p></div>
       </section>
 
       <section className="safety-banner" role="note">
@@ -99,15 +93,6 @@ export default function App() {
 
       <section className="filters" aria-label="Подбор занятий">
         <div className="filters-heading"><div><p className="eyebrow">ПЕРСОНАЛЬНЫЙ ПОДБОР</p><h2>Что подойдёт сегодня?</h2></div><span className="filters-spark" aria-hidden="true">✦</span></div>
-
-        <fieldset className="choice-group age-group">
-          <legend>Возраст ребёнка</legend>
-          <div className="choice-grid age-choices">
-            {AGE_OPTIONS.map((option) => <button type="button" key={option.value} className={ageRange === option.value ? 'choice-card is-selected' : 'choice-card'} aria-pressed={ageRange === option.value} onClick={() => setAgeRange(option.value)}>
-              <span className="choice-check" aria-hidden="true">{ageRange === option.value ? '✓' : ''}</span><strong>{option.label}</strong><small>{option.detail}</small>
-            </button>)}
-          </div>
-        </fieldset>
 
         <div className="filter-grid">
           <label>Ситуация

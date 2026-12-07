@@ -27,6 +27,14 @@ describe('automated publication checks', () => {
 describe('automated safety rules', () => {
   it('rejects small parts for ages below 3', () => { const result = passesAutomatedSafetyRules(makeCard({ hasSmallParts: true, ageRanges: ['1-3'], supervisionRequired: true, constantAttentionRequired: true })); expect(result.rulesPassed).toBe(false); expect(result.reasons).toContain('small parts: not allowed for age 1-3'); });
   it('requires continuous attention for choking hazard', () => { const result = passesAutomatedSafetyRules(makeCard({ chokingHazard: true, ageRanges: ['3-6'], supervisionRequired: true, constantAttentionRequired: false, adultParticipation: 'medium' })); expect(result.rulesPassed).toBe(false); });
+  it('blocks known choking hazards for every age, including 3-6, from publication and recommendations', () => {
+    const card = makeCard({ chokingHazard: true, ageRanges: ['3-6'], supervisionRequired: true, constantAttentionRequired: true, adultParticipation: 'high' });
+    const result = passesAutomatedSafetyRules(card);
+    expect(result.rulesPassed).toBe(false);
+    expect(result.reasons).toContain('choking hazard: blocked from publication and recommendations');
+    expect(passesAutomatedPublicationChecks(card)).toBe(false);
+    expect(recommendActivities([card], {}).items).toHaveLength(0);
+  });
   it('does not equate passing automated rules with editorial publication', () => { const result = recommendActivities([base], {}); expect(result.items).toHaveLength(0); });
   it('rejects active activities without constant attention', () => { const result = passesAutomatedSafetyRules(makeCard({ active: true, supervisionRequired: true, constantAttentionRequired: false })); expect(result.rulesPassed).toBe(false); });
 });

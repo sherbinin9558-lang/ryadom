@@ -33,6 +33,8 @@ export function passesAutomatedSafetyRules(a: Activity): SafetyRulesResult {
     if (!a.constantAttentionRequired) reasons.push('small parts: constant attention required');
   }
   if (a.chokingHazard) {
+    // Known choking hazards are never eligible for publication or recommendations.
+    reasons.push('choking hazard: blocked from publication and recommendations');
     if (a.ageRanges.includes('0-1')) reasons.push('choking hazard: not allowed for age 0-1');
     if (a.ageRanges.includes('1-3')) reasons.push('choking hazard: not allowed for age 1-3');
     if (!a.supervisionRequired) reasons.push('choking hazard: supervision required');

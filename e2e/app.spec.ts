@@ -7,10 +7,6 @@ test('desktop: filters are usable and expose their selected state', async ({ pag
   await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Подбор занятий' })).toBeVisible();
 
-  const age = page.getByRole('button', { name: /1–3 года/ });
-  await age.click();
-  await expect(age).toHaveAttribute('aria-pressed', 'true');
-
   const time = page.getByRole('button', { name: '5 минут' });
   await time.click();
   await expect(time).toHaveAttribute('aria-pressed', 'true');
@@ -41,13 +37,6 @@ test('keyboard: primary controls can be reached and show a visible focus indicat
   await expect(favorites).toBeFocused();
   await expect.poll(() => favorites.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe('3px');
 
-  const firstAgeOption = page.getByRole('button', { name: /0–1 год/ });
-  await page.keyboard.press('Tab');
-  await expect(firstAgeOption).toBeFocused();
-  await page.keyboard.press('Space');
-  await expect(firstAgeOption).toHaveAttribute('aria-pressed', 'true');
-
-  await expect(page.getByRole('group', { name: 'Возраст ребёнка' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Ситуация' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Где вы сейчас?' })).toBeVisible();
 });
@@ -73,8 +62,7 @@ test('reflow: 640 CSS pixels (200% desktop-zoom equivalent) and 320px have no ho
 
     await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Подбор занятий' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Возраст ребёнка' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Ситуация' })).toBeVisible();
+      await expect(page.getByRole('combobox', { name: 'Ситуация' })).toBeVisible();
 
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
@@ -89,8 +77,6 @@ test('mobile 320px: page has no horizontal overflow and controls remain visible'
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Возраст ребёнка' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /0–1 год/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '40 минут' })).toBeVisible();
 
   const dimensions = await page.evaluate(() => ({
@@ -100,13 +86,9 @@ test('mobile 320px: page has no horizontal overflow and controls remain visible'
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
 });
 
-test('mobile 375px: filters fit and can be changed by touch-style click', async ({ page }) => {
+test('mobile 375px: filters fit without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-
-  const age = page.getByRole('button', { name: /3–6 лет/ });
-  await age.click();
-  await expect(age).toHaveAttribute('aria-pressed', 'true');
 
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
