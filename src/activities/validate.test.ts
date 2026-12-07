@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { validateActivity, validateActivityCollection } from './validate';
+import { recommendActivities } from './recommend';
+import { ACTIVITY_CATALOG } from '../data/activities';
+
+describe('validateActivity', () => {
+  it('accepts structurally valid editorial drafts', () => { for (const card of ACTIVITY_CATALOG) expect(validateActivity(card).ok).toBe(true); });
+  it('rejects null and arrays', () => { expect(validateActivity(null).ok).toBe(false); expect(validateActivity([]).ok).toBe(false); });
+  it('rejects unknown activity fields', () => { const result = validateActivity({ ...ACTIVITY_CATALOG[0], unexpected: true }); expect(result.ok).toBe(false); expect(result.errors).toContain('unknown field: unexpected'); });
+  it('rejects constant attention without supervision', () => { const result = validateActivity({ ...ACTIVITY_CATALOG[0], constantAttentionRequired: true, supervisionRequired: false }); expect(result.ok).toBe(false); expect(result.errors).toContain('constantAttentionRequired requires supervisionRequired'); });
+  it('does not infer small-parts from choking hazard', () => { const result = validateActivity({ ...ACTIVITY_CATALOG[0], hasSmallParts: false, chokingHazard: true }); expect(result.ok).toBe(true); });
+  it('rejects overlapping required and optional materials', () => { const result = validateActivity({ ...ACTIVITY_CATALOG[0], requiredMaterials: ['paper'], optionalMaterials: ['paper'] }); expect(result.ok).toBe(false); expect(result.errors).toContain('requiredMaterials and optionalMaterials overlap'); });
+});
+describe('validateActivityCollection', () => {
+  it('reports valid drafts but does not publish them', () => { const result = validateActivityCollection(ACTIVITY_CATALOG); expect(result.valid).toHaveLength(ACTIVITY_CATALOG.length); expect(result.errors).toHaveLength(0); expect(result.valid.every((x) => x.editorialStatus === 'needs-review')).toBe(true); });
+  it('rejects a non-array collection at the recommendation boundary', () => { expect(() => recommendActivities({} as never, {})).toThrow(/activities must be an array/); });
+  it('removes duplicate IDs from valid output', () => { const result = validateActivityCollection([ACTIVITY_CATALOG[0], ACTIVITY_CATALOG[0]]); expect(result.valid).toHaveLength(1); expect(result.duplicateIds).toEqual([ACTIVITY_CATALOG[0].id]); });
+});
