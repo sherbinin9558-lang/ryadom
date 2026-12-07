@@ -73,8 +73,33 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
   const safe = published.filter((a) => passesAutomatedSafetyRules(a).rulesPassed);
   const filtered = safe.filter((a) => matchesSituation(a, input.situation) && (!input.place || a.places.includes(input.place)) && (input.timeMinutes === undefined || input.timeMinutes === null || (a.durationMinutes !== null && a.durationMinutes <= input.timeMinutes)) && matchesMaterials(a, input.materials) && (!input.adultParticipation || participationRank[a.adultParticipation] <= participationRank[input.adultParticipation]));
   if (!filtered.length) {
-    const filters = Object.entries(input).filter(([, v]) => v !== undefined && v !== null && (!Array.isArray(v) || v.length > 0)).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`);
-    const reasonIfEmpty = published.length === 0 ? 'Пока нет опубликованных занятий.' : safe.length === 0 ? 'Пока нет занятий, прошедших автоматические проверки.' : `Нет подходящих занятий${filters.length ? ` (${filters.join('; ')})` : ''}. Измените фильтры.`;
+    const situationLabels: Record<NonNullable<RecommendationInput['situation']>, string> = {
+      bored: 'ребёнку скучно', move: 'хочется двигаться', calm: 'хочется спокойствия',
+      'mom-busy': 'взрослый ненадолго занят', 'travel-wait': 'ожидание в дороге',
+      'bad-weather': 'плохая погода', together: 'занятие вместе',
+    };
+    const placeLabels: Record<NonNullable<RecommendationInput['place']>, string> = {
+      home: 'дома', outdoor: 'на улице', travel: 'в дороге',
+    };
+    const materialLabels: Record<Material, string> = {
+      none: 'ничего не нужно', paper: 'бумага', pencils: 'мелки / карандаши',
+      blocks: 'кубики', toys: 'игрушки', clay: 'пластилин', books: 'книги', other: 'другое',
+    };
+    const participationLabels: Record<AdultParticipation, string> = {
+      minimal: 'минимальное', medium: 'среднее', high: 'активное',
+    };
+    const filters = [
+      input.situation ? `ситуация: ${situationLabels[input.situation]}` : null,
+      input.place ? `место: ${placeLabels[input.place]}` : null,
+      input.timeMinutes !== undefined && input.timeMinutes !== null ? `время: до ${input.timeMinutes} минут` : null,
+      input.materials?.length ? `материалы: ${input.materials.map((m) => materialLabels[m]).join(', ')}` : null,
+      input.adultParticipation ? `участие взрослого: ${participationLabels[input.adultParticipation]}` : null,
+    ].filter((value): value is string => value !== null);
+    const reasonIfEmpty = published.length === 0
+      ? 'Пока нет опубликованных занятий.'
+      : safe.length === 0
+        ? 'Пока нет занятий, прошедших автоматические проверки безопасности.'
+        : `Нет занятий, подходящих под выбранные условия${filters.length ? `: ${filters.join('; ')}` : ''}. Измените параметры или сбросьте фильтры.`;
     return { items: [], reasonIfEmpty };
   }
   const items = filtered.map((a) => score(a, input));
