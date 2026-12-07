@@ -1,4 +1,4 @@
-import { ADULT_PARTICIPATION, AGE_RANGES, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
+import { ADULT_PARTICIPATION, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
 import { validateActivity, validateActivityCollection } from './validate';
 const participationRank: Record<AdultParticipation, number> = { minimal: 0, medium: 1, high: 2 };
 const inputKeys = new Set(['situation', 'place', 'timeMinutes', 'materials', 'adultParticipation']);
