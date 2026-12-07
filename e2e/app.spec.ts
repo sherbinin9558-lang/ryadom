@@ -74,6 +74,20 @@ test('PWA: app shell opens after the browser goes offline', async ({ page, conte
   await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
+  const cachedShell = await page.evaluate(async () => {
+    const cache = await caches.open('ryadom-shell-v2');
+    const response = await cache.match('/index.html');
+    const requests = await cache.keys();
+    return {
+      status: response?.status ?? null,
+      contentType: response?.headers.get('content-type') ?? '',
+      allSameOrigin: requests.every((request) => new URL(request.url).origin === location.origin),
+    };
+  });
+  expect(cachedShell.status).toBe(200);
+  expect(cachedShell.contentType).toContain('text/html');
+  expect(cachedShell.allSameOrigin).toBe(true);
+
   await context.setOffline(true);
   try {
     await page.reload();
