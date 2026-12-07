@@ -50,6 +50,30 @@ describe('input validation', () => {
 });
 
 describe('recommendation pipeline', () => {
+  it('filters by situation and place without using child age as an input', () => {
+    const card = makeCard({ situations: ['calm'], places: ['home'], ageRanges: ['1-3'], hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false });
+    expect(recommendActivities([card], { situation: 'bored' }).items).toHaveLength(0);
+    expect(recommendActivities([card], { place: 'outdoor' }).items).toHaveLength(0);
+    expect(recommendActivities([card], { situation: 'calm', place: 'home' }).items).toHaveLength(1);
+  });
+  it('treats the selected time as a maximum duration', () => {
+    const card = makeCard({ durationMinutes: 20, hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false });
+    expect(recommendActivities([card], { timeMinutes: 10 }).items).toHaveLength(0);
+    expect(recommendActivities([card], { timeMinutes: 20 }).items).toHaveLength(1);
+    expect(recommendActivities([card], { timeMinutes: null }).items).toHaveLength(1);
+  });
+  it('does not return activities requiring more adult participation than selected', () => {
+    const card = makeCard({ adultParticipation: 'high', hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false });
+    expect(recommendActivities([card], { adultParticipation: 'medium' }).items).toHaveLength(0);
+    expect(recommendActivities([card], { adultParticipation: 'high' }).items).toHaveLength(1);
+  });
+  it('does not suggest supervised or active activities for the adult-busy situation', () => {
+    const supervised = makeCard({ situations: ['mom-busy'], supervisionRequired: true, constantAttentionRequired: true, adultParticipation: 'medium', hasSmallParts: false, chokingHazard: false, active: false });
+    const lowDemand = makeCard({ situations: ['mom-busy'], supervisionRequired: false, constantAttentionRequired: false, adultParticipation: 'minimal', hasSmallParts: false, chokingHazard: false, active: false });
+    expect(recommendActivities([supervised], { situation: 'mom-busy' }).items).toHaveLength(0);
+    expect(recommendActivities([lowDemand], { situation: 'mom-busy' }).items).toHaveLength(1);
+  });
+
   it('does not expose needs-review drafts', () => expect(recommendActivities(ACTIVITY_CATALOG, {}).items).toHaveLength(0));
   it('returns an explanatory empty state while the editorial catalog is unpublished', () => { const result = recommendActivities(ACTIVITY_CATALOG, {}); expect(result.items).toEqual([]); expect(result.reasonIfEmpty).toMatch(/нет опубликованных занятий/i); });
   it('matches an activity requiring multiple materials only when all are selected', () => {
