@@ -11,6 +11,29 @@ describe('activity category labels', () => {
   });
 });
 
+describe('catalog safety metadata', () => {
+  it('requires continuous adult attention for infant and toddler activities', () => {
+    for (const id of ['finger-games', 'book-travel']) {
+      const activity = ACTIVITY_CATALOG.find((item) => item.id === id);
+      expect(activity).toBeDefined();
+      expect(activity?.supervisionRequired).toBe(true);
+      expect(activity?.constantAttentionRequired).toBe(true);
+    }
+  });
+  it('keeps the movement activity equipment-free and continuously supervised', () => {
+    const activity = ACTIVITY_CATALOG.find((item) => item.id === 'pillow-obstacle');
+    expect(activity?.requiredMaterials).toEqual(['none']);
+    expect(activity?.supervisionRequired).toBe(true);
+    expect(activity?.constantAttentionRequired).toBe(true);
+    expect(activity?.active).toBe(true);
+  });
+  it('keeps the drawing draft explicitly flagged for choking risk', () => {
+    const activity = ACTIVITY_CATALOG.find((item) => item.id === 'drawing-wax');
+    expect(activity?.chokingHazard).toBe(true);
+    expect(activity?.editorialStatus).toBe('needs-review');
+  });
+});
+
 describe('validateActivity', () => {
   it('accepts structurally valid editorial drafts', () => { for (const card of ACTIVITY_CATALOG) expect(validateActivity(card).ok).toBe(true); });
   it('rejects missing editorial metadata and variants', () => { const { category: _category, imageUrl: _imageUrl, simplerVariant: _simple, harderVariant: _hard, ...incomplete } = ACTIVITY_CATALOG[0]; const result = validateActivity(incomplete); expect(result.ok).toBe(false); expect(result.errors).toContain('category is required'); expect(result.errors).toContain('imageUrl is required'); expect(result.errors).toContain('simplerVariant is required'); expect(result.errors).toContain('harderVariant is required'); });
