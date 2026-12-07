@@ -107,6 +107,20 @@ test('PWA: app shell opens after the browser goes offline', async ({ page, conte
   await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
+  const cachedShell = await page.evaluate(async () => {
+    const cache = await caches.open('ryadom-shell-v2');
+    const response = await cache.match('/index.html');
+    const requests = await cache.keys();
+    return {
+      status: response?.status ?? null,
+      contentType: response?.headers.get('content-type') ?? '',
+      allSameOrigin: requests.every((request) => new URL(request.url).origin === location.origin),
+    };
+  });
+  expect(cachedShell.status).toBe(200);
+  expect(cachedShell.contentType).toContain('text/html');
+  expect(cachedShell.allSameOrigin).toBe(true);
+
   await context.setOffline(true);
   try {
     await page.reload();
@@ -115,4 +129,55 @@ test('PWA: app shell opens after the browser goes offline', async ({ page, conte
   } finally {
     await context.setOffline(false);
   }
+});
+
+
+test('privacy: child data is not collected, persisted, or sent to third-party origins', async ({ page, context }) => {
+  const requestedUrls: string[] = [];
+  const requestMethods: string[] = [];
+  page.on('request', (request) => {
+    requestedUrls.push(request.url());
+    requestMethods.push(request.method());
+  });
+
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Ситуация' }).selectOption('bored');
+
+  const storage = await page.evaluate(async () => ({
+    localStorageKeys: Object.keys(localStorage),
+    favoriteIds: localStorage.getItem('ryadom:favorites:v1'),
+    sessionStorageKeys: Object.keys(sessionStorage),
+    indexedDb: await indexedDB.databases(),
+    personalInputCount: document.querySelectorAll(
+      'input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="file"], textarea',
+    ).length,
+    visibleNameOrBirthDateLabels: [...document.querySelectorAll('label, legend, input, select')]
+      .map((element) => element.textContent ?? element.getAttribute('aria-label') ?? '')
+      .filter((text) => /имя ребёнка|дата рождения|телефон/i.test(text)).length,
+    ageFilterCount: [...document.querySelectorAll('label, legend, button')]
+      .filter((element) => /возраст ребёнка|0–1 год|1–3 года|3–6 лет/i.test(element.textContent ?? '')).length,
+  }));
+
+  const origin = new URL(page.url()).origin;
+  const externalRequests = requestedUrls.filter((url) => new URL(url).origin !== origin);
+  const nonGetRequests = requestMethods.filter((method) => method !== 'GET');
+  const cookies = await context.cookies();
+
+  expect(storage.localStorageKeys.every((key) => key === 'ryadom:favorites:v1')).toBe(true);
+  if (storage.favoriteIds !== null) {
+    const ids: unknown = JSON.parse(storage.favoriteIds);
+    expect(Array.isArray(ids)).toBe(true);
+    expect(ids.every((id) => typeof id === 'string')).toBe(true);
+  }
+  expect(storage.sessionStorageKeys).toEqual([]);
+  expect(storage.indexedDb).toEqual([]);
+  expect(storage.personalInputCount).toBe(0);
+  expect(storage.visibleNameOrBirthDateLabels).toBe(0);
+  expect(storage.ageFilterCount).toBe(0);
+  expect(cookies).toEqual([]);
+  expect(externalRequests).toEqual([]);
+  expect(nonGetRequests).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Ситуация' })).toHaveValue('calm');
 });
