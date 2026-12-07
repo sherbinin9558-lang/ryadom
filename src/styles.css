@@ -204,3 +204,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   .choice-card { padding: 11px 6px; }
   .choice-card strong { font-size: 11px; }
 }
+
+/* QA: balanced desktop grid and clear compact-screen placement */
+.age-group { grid-column: 1 / -1; }
+.adult-filter { grid-column: 2; }
+@media (max-width: 560px) {
+  .age-group, .adult-filter { grid-column: 1; }
+}
