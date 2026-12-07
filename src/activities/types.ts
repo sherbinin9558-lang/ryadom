@@ -34,7 +34,7 @@ export type Activity = {
   safetyNotes: string[]; editorialStatus: EditorialStatus;
 };
 export type RecommendationInput = {
-  ageRange?: AgeRange; situation?: Situation; place?: Place; timeMinutes?: 5 | 10 | 20 | 40 | null;
+  situation?: Situation; place?: Place; timeMinutes?: 5 | 10 | 20 | 40 | null;
   materials?: Material[]; adultParticipation?: AdultParticipation;
 };
 export type SafetyRulesResult = { rulesPassed: boolean; reasons: string[] };

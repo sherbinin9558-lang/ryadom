@@ -1,7 +1,7 @@
 import { ADULT_PARTICIPATION, AGE_RANGES, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
 import { validateActivity, validateActivityCollection } from './validate';
 const participationRank: Record<AdultParticipation, number> = { minimal: 0, medium: 1, high: 2 };
-const inputKeys = new Set(['ageRange', 'situation', 'place', 'timeMinutes', 'materials', 'adultParticipation']);
+const inputKeys = new Set(['situation', 'place', 'timeMinutes', 'materials', 'adultParticipation']);
 const plainObject = (v: unknown): v is Record<string, unknown> => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
   const p = Object.getPrototypeOf(v); return p === Object.prototype || p === null;
@@ -11,7 +11,6 @@ export function validateRecommendationInput(raw: unknown): RecommendationInput {
   if (!plainObject(raw)) throw new Error('RecommendationInput must be a plain object');
   for (const key of Object.keys(raw)) if (!inputKeys.has(key)) throw new Error(`unknown field: ${key}`);
   const i = raw;
-  if (i.ageRange !== undefined && !AGE_RANGES.includes(i.ageRange as (typeof AGE_RANGES)[number])) throw new Error('invalid ageRange');
   if (i.situation !== undefined && !SITUATIONS.includes(i.situation as (typeof SITUATIONS)[number])) throw new Error('invalid situation');
   if (i.place !== undefined && !PLACES.includes(i.place as (typeof PLACES)[number])) throw new Error('invalid place');
   if (i.adultParticipation !== undefined && !ADULT_PARTICIPATION.includes(i.adultParticipation as AdultParticipation)) throw new Error('invalid adultParticipation');
@@ -72,7 +71,7 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
   const { valid } = validateActivityCollection(rawActivities);
   const published = valid.filter((a) => a.editorialStatus === 'published');
   const safe = published.filter((a) => passesAutomatedSafetyRules(a).rulesPassed);
-  const filtered = safe.filter((a) => (!input.ageRange || a.ageRanges.includes(input.ageRange)) && matchesSituation(a, input.situation) && (!input.place || a.places.includes(input.place)) && (input.timeMinutes === undefined || input.timeMinutes === null || (a.durationMinutes !== null && a.durationMinutes <= input.timeMinutes)) && matchesMaterials(a, input.materials) && (!input.adultParticipation || participationRank[a.adultParticipation] <= participationRank[input.adultParticipation]));
+  const filtered = safe.filter((a) => matchesSituation(a, input.situation) && (!input.place || a.places.includes(input.place)) && (input.timeMinutes === undefined || input.timeMinutes === null || (a.durationMinutes !== null && a.durationMinutes <= input.timeMinutes)) && matchesMaterials(a, input.materials) && (!input.adultParticipation || participationRank[a.adultParticipation] <= participationRank[input.adultParticipation]));
   if (!filtered.length) {
     const filters = Object.entries(input).filter(([, v]) => v !== undefined && v !== null && (!Array.isArray(v) || v.length > 0)).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`);
     const reasonIfEmpty = published.length === 0 ? 'Пока нет опубликованных занятий.' : safe.length === 0 ? 'Пока нет занятий, прошедших автоматические проверки.' : `Нет подходящих занятий${filters.length ? ` (${filters.join('; ')})` : ''}. Измените фильтры.`;

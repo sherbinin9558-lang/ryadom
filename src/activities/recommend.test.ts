@@ -38,14 +38,17 @@ describe('automated safety rules', () => {
   it('does not equate passing automated rules with editorial publication', () => { const result = recommendActivities([base], {}); expect(result.items).toHaveLength(0); });
   it('rejects active activities without constant attention', () => { const result = passesAutomatedSafetyRules(makeCard({ active: true, supervisionRequired: true, constantAttentionRequired: false })); expect(result.rulesPassed).toBe(false); });
 });
+
 describe('input validation', () => {
   it('accepts a plain empty object', () => expect(validateRecommendationInput({})).toEqual({}));
   it('rejects arrays', () => expect(() => validateRecommendationInput([])).toThrow(/plain object/));
   it('rejects Date instances', () => expect(() => validateRecommendationInput(new Date())).toThrow(/plain object/));
   it('rejects unknown keys', () => expect(() => validateRecommendationInput({ foo: 'bar' })).toThrow(/unknown field/));
+  it('rejects child age as a recommendation input', () => expect(() => validateRecommendationInput({ ageRange: '1-3' })).toThrow(/unknown field/));
   it('rejects none mixed with another material', () => expect(() => validateRecommendationInput({ materials: ['none', 'paper'] })).toThrow(/none/));
   it('accepts null as an unlimited time filter', () => expect(validateRecommendationInput({ timeMinutes: null })).toEqual({ timeMinutes: null }));
 });
+
 describe('recommendation pipeline', () => {
   it('does not expose needs-review drafts', () => expect(recommendActivities(ACTIVITY_CATALOG, {}).items).toHaveLength(0));
   it('returns an explanatory empty state while the editorial catalog is unpublished', () => { const result = recommendActivities(ACTIVITY_CATALOG, {}); expect(result.items).toEqual([]); expect(result.reasonIfEmpty).toMatch(/нет опубликованных занятий/i); });
