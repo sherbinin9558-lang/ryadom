@@ -18,6 +18,7 @@ describe('input validation', () => {
   it('rejects Date instances', () => expect(() => validateRecommendationInput(new Date())).toThrow(/plain object/));
   it('rejects unknown keys', () => expect(() => validateRecommendationInput({ foo: 'bar' })).toThrow(/unknown field/));
   it('rejects none mixed with another material', () => expect(() => validateRecommendationInput({ materials: ['none', 'paper'] })).toThrow(/none/));
+  it('accepts null as an unlimited time filter', () => expect(validateRecommendationInput({ timeMinutes: null })).toEqual({ timeMinutes: null }));
 });
 describe('recommendation pipeline', () => {
   it('does not expose needs-review drafts', () => expect(recommendActivities(ACTIVITY_CATALOG, {}).items).toHaveLength(0));
@@ -28,4 +29,5 @@ describe('recommendation pipeline', () => {
     expect(recommendActivities([card], { materials: ['paper', 'pencils'] }).items).toHaveLength(1);
   });
   it('does not return duplicates for duplicate IDs', () => { const published = makeCard({ id: 'duplicate', editorialStatus: 'published', hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false }); const result = recommendActivities([published, published], {}); expect(result.items).toHaveLength(1); });
+  it('includes activities with unspecified duration when no time limit is selected', () => { const card = makeCard({ durationMinutes: null, hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false }); expect(recommendActivities([card], { timeMinutes: null }).items).toHaveLength(1); });
 });
