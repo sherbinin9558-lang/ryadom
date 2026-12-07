@@ -11,6 +11,16 @@ function readFavorites(): string[] {
   } catch { return []; }
 }
 
+const AGE_OPTIONS: { value: AgeRange; label: string; detail: string }[] = [
+  { value: '0-1', label: '0–1 год', detail: 'Малыш' },
+  { value: '1-3', label: '1–3 года', detail: 'Первые открытия' },
+  { value: '3-6', label: '3–6 лет', detail: 'Маленький исследователь' },
+];
+const TIME_OPTIONS: { value: 5 | 10 | 20 | 40; label: string }[] = [
+  { value: 5, label: '5 минут' }, { value: 10, label: '10 минут' },
+  { value: 20, label: '20 минут' }, { value: 40, label: '40 минут' },
+];
+
 export default function App() {
   const [ageRange, setAgeRange] = useState<AgeRange>('3-6');
   const [situation, setSituation] = useState<Situation>('calm');
@@ -43,55 +53,91 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <div><p className="eyebrow">МИНИ-ПРИЛОЖЕНИЕ ДЛЯ СЕМЬИ</p><h1>Рядом</h1><p className="subtitle">Идеи для совместного времени с ребёнком</p></div>
-        <button className="favorite-tab" onClick={() => setShowFavorites((v) => !v)} aria-pressed={showFavorites}>Избранное · {favorites.length}</button>
+        <div className="brand-block">
+          <p className="eyebrow">МАЛЕНЬКИЕ МОМЕНТЫ · БОЛЬШИЕ ОТКРЫТИЯ</p>
+          <h1>Рядом<span className="brand-dot">.</span></h1>
+          <p className="subtitle">Идеи для тёплого времени вместе с ребёнком</p>
+        </div>
+        <button className="favorite-tab" onClick={() => setShowFavorites((v) => !v)} aria-pressed={showFavorites}>
+          <span aria-hidden="true">♡</span> Избранное <span className="favorite-number">{favorites.length}</span>
+        </button>
       </header>
 
+      <section className="welcome-strip" aria-label="О приложении">
+        <div className="welcome-mark" aria-hidden="true"><span>✳</span></div>
+        <div><strong>Время быть рядом</strong><p>Подберите простое занятие под настроение, возраст и то, что есть под рукой.</p></div>
+      </section>
+
       <section className="safety-banner" role="note">
-        <strong>Важно: взрослый всегда остаётся рядом.</strong>
-        <span>Не оставляйте ребёнка одного. Даже если карточка не требует постоянного внимания, взрослый должен быть рядом и иметь возможность сразу вмешаться.</span>
+        <span className="safety-icon" aria-hidden="true">♥</span>
+        <div><strong>Взрослый всегда рядом</strong>
+          <span>Не оставляйте ребёнка одного. Даже если карточка не требует постоянного внимания, взрослый должен быть рядом и иметь возможность сразу вмешаться.</span>
+        </div>
       </section>
 
       <section className="filters" aria-label="Подбор занятий">
-        <label>Возрастная группа ребёнка
-          <select value={ageRange} onChange={(e) => setAgeRange(e.target.value as AgeRange)}><option value="0-1">0–1 год</option><option value="1-3">1–3 года</option><option value="3-6">3–6 лет</option></select>
-        </label>
-        <label>Ситуация
-          <select value={situation} onChange={(e) => setSituation(e.target.value as Situation)}>
-            <option value="calm">Спокойное занятие</option><option value="bored">Ребёнку скучно</option><option value="move">Хочется двигаться</option><option value="mom-busy">Взрослый ненадолго занят</option><option value="travel-wait">Ожидание в дороге</option><option value="bad-weather">Плохая погода</option><option value="together">Занятие вместе</option>
-          </select>
-        </label>
-        <label>Место
-          <select value={place} onChange={(e) => setPlace(e.target.value as Place)}><option value="home">Дома</option><option value="outdoor">На улице</option><option value="travel">В дороге</option></select>
-        </label>
-        <label>Сколько есть времени
-          <select value={timeMinutes} onChange={(e) => setTimeMinutes(Number(e.target.value) as 5 | 10 | 20 | 40)}><option value={5}>До 5 минут</option><option value={10}>До 10 минут</option><option value={20}>До 20 минут</option><option value={40}>До 40 минут</option></select>
-        </label>
-        <fieldset className="material-filter">
-          <legend>Материалы</legend>
-          <p>Можно выбрать несколько. Если ничего не отмечено — ограничений нет.</p>
-          {([['none', 'Ничего не нужно'], ['paper', 'Бумага'], ['pencils', 'Мелки / карандаши'], ['blocks', 'Кубики'], ['toys', 'Игрушки'], ['clay', 'Пластилин'], ['books', 'Книги'], ['other', 'Другое']] as [Material, string][]).map(([value, label]) => (
-            <label className="material-option" key={value}>
-              <input type="checkbox" checked={materials.includes(value)} onChange={() => toggleMaterial(value)} />
-              <span>{label}</span>
-            </label>
-          ))}
+        <div className="filters-heading"><div><p className="eyebrow">ПЕРСОНАЛЬНЫЙ ПОДБОР</p><h2>Что подойдёт сегодня?</h2></div><span className="filters-spark" aria-hidden="true">✦</span></div>
+
+        <fieldset className="choice-group age-group">
+          <legend>Возраст ребёнка</legend>
+          <div className="choice-grid age-choices">
+            {AGE_OPTIONS.map((option) => <button type="button" key={option.value} className={ageRange === option.value ? 'choice-card is-selected' : 'choice-card'} aria-pressed={ageRange === option.value} onClick={() => setAgeRange(option.value)}>
+              <span className="choice-check" aria-hidden="true">{ageRange === option.value ? '✓' : ''}</span><strong>{option.label}</strong><small>{option.detail}</small>
+            </button>)}
+          </div>
         </fieldset>
-        <label>Участие взрослого
-          <select value={adultParticipation} onChange={(e) => setAdultParticipation(e.target.value as 'any' | AdultParticipation)}><option value="any">Любое</option><option value="minimal">Минимальное</option><option value="medium">Среднее</option><option value="high">Активное</option></select>
+
+        <div className="filter-grid">
+          <label>Ситуация
+            <select value={situation} onChange={(e) => setSituation(e.target.value as Situation)}>
+              <option value="calm">Хочется спокойствия</option><option value="bored">Ребёнку скучно</option><option value="move">Хочется двигаться</option><option value="mom-busy">Взрослый ненадолго занят</option><option value="travel-wait">Ожидание в дороге</option><option value="bad-weather">Плохая погода</option><option value="together">Занятие вместе</option>
+            </select>
+          </label>
+          <label>Где вы сейчас?
+            <select value={place} onChange={(e) => setPlace(e.target.value as Place)}><option value="home">Дома</option><option value="outdoor">На улице</option><option value="travel">В дороге</option></select>
+          </label>
+        </div>
+
+        <fieldset className="choice-group">
+          <legend>Сколько есть времени?</legend>
+          <div className="choice-grid time-choices">
+            {TIME_OPTIONS.map((option) => <button type="button" key={option.value} className={timeMinutes === option.value ? 'time-chip is-selected' : 'time-chip'} aria-pressed={timeMinutes === option.value} onClick={() => setTimeMinutes(option.value)}>{option.label}</button>)}
+          </div>
+        </fieldset>
+
+        <fieldset className="material-filter">
+          <legend>Что есть под рукой?</legend>
+          <p>Можно выбрать несколько вариантов. Если ничего не отмечено — ограничений нет.</p>
+          <div className="material-options">
+            {([['none', 'Ничего не нужно', '✧'], ['paper', 'Бумага', '▤'], ['pencils', 'Мелки / карандаши', '✎'], ['blocks', 'Кубики', '▦'], ['toys', 'Игрушки', '♧'], ['clay', 'Пластилин', '◉'], ['books', 'Книги', '▤'], ['other', 'Другое', '＋']] as [Material, string, string][]).map(([value, label, symbol]) => (
+              <label className={materials.includes(value) ? 'material-option is-selected' : 'material-option'} key={value}>
+                <input type="checkbox" checked={materials.includes(value)} onChange={() => toggleMaterial(value)} />
+                <span className="material-symbol" aria-hidden="true">{symbol}</span><span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="adult-filter">Участие взрослого
+          <select value={adultParticipation} onChange={(e) => setAdultParticipation(e.target.value as 'any' | AdultParticipation)}><option value="any">Любой уровень участия</option><option value="minimal">Минимальное</option><option value="medium">Среднее</option><option value="high">Активное</option></select>
         </label>
       </section>
 
       <section className="results" aria-live="polite">
-        <div className="section-heading"><div><p className="eyebrow">ПОДБОР</p><h2>{showFavorites ? 'Избранное' : 'Подходящие занятия'}</h2></div><span className="count">{visibleItems.length}</span></div>
+        <div className="section-heading"><div><p className="eyebrow">{showFavorites ? 'СОХРАНЁННОЕ' : 'ВАШ ВЫБОР'}</p><h2>{showFavorites ? 'Избранное' : 'Идеи для вас'}</h2></div><span className="count">{visibleItems.length}</span></div>
         {visibleItems.length === 0 ? (
-          <div className="empty-state"><div className="empty-mark">✳</div><h3>{showFavorites ? 'Пока нет избранных занятий' : 'Каталог готовится к проверке'}</h3><p>{showFavorites ? 'Сохраняйте понравившиеся занятия, когда они появятся в каталоге.' : 'Карточки сейчас находятся на редакционной проверке и не выдаются детям. Это сделано намеренно: сначала проверяем возраст, материалы и безопасность.'}</p><small>{result.reasonIfEmpty}</small></div>
+          <div className="empty-state"><div className="empty-illustration" aria-hidden="true"><span className="empty-sun">✳</span><span className="empty-orbit">♡</span></div>
+            <p className="empty-kicker">{showFavorites ? 'ВАША КОЛЛЕКЦИЯ' : 'СОВСЕМ СКОРО'}</p>
+            <h3>{showFavorites ? 'Здесь будут любимые занятия' : 'Готовим для вас хорошие идеи'}</h3>
+            <p>{showFavorites ? 'Сохраняйте понравившиеся занятия, и они появятся здесь.' : 'Сейчас карточки проходят ручную проверку по возрасту, материалам и безопасности. Мы добавим их после проверки — не будем предлагать непроверенные занятия.'}</p>
+            <span className="empty-note">Безопасность важнее количества идей</span>
+          </div>
         ) : visibleItems.map(({ activity }) => (
           <article className="activity-card" key={activity.id}><div><p className="card-meta">{activity.durationMinutes ?? '—'} мин · {activity.ageRanges.join(', ')}</p><h3>{activity.title}</h3><p>{activity.shortDescription}</p><button className="text-button" onClick={() => setActiveActivityId(activity.id)}>Подробнее</button><button className="text-button secondary-action" onClick={() => toggleFavorite(activity.id)}>{favorites.includes(activity.id) ? 'Убрать из избранного' : 'В избранное'}</button></div></article>
         ))}
         {activeActivity && <div className="details-backdrop" role="presentation" onClick={() => setActiveActivityId(null)}><section className="details-panel" role="dialog" aria-modal="true" aria-labelledby="activity-title" onClick={(e) => e.stopPropagation()}><button className="close-button" onClick={() => setActiveActivityId(null)} aria-label="Закрыть">×</button><p className="eyebrow">ИНСТРУКЦИЯ</p><h2 id="activity-title">{activeActivity.title}</h2><p>{activeActivity.shortDescription}</p><h3>Подготовка</h3><p>{activeActivity.preparation}</p><h3>Шаги</h3><ol>{activeActivity.steps.map((step) => <li key={step}>{step}</li>)}</ol><h3>Важно</h3><ul>{activeActivity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul></section></div>}
       </section>
-      <footer><span>Версия прототипа 0.1</span><span>Без регистрации · без передачи данных ребёнка</span></footer>
+      <footer><span>«Рядом» · идеи для совместного времени</span><span>Без регистрации · данные ребёнка не сохраняются</span></footer>
     </main>
   );
 }
