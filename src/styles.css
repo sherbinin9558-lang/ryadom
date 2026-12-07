@@ -60,7 +60,7 @@ h1 { margin: 0; color: var(--ink); font-family: ui-sans-serif, system-ui, sans-s
   transition: border-color .2s, box-shadow .2s, background-color .2s;
 }
 .filters select:hover { border-color: #cfc5d7; background-color: #fff; }
-.filters select:focus { border-color: #9c87ad; box-shadow: 0 0 0 4px rgb(156 135 173 / 13%); outline: none; }
+.filters select:focus { border-color: #9c87ad; box-shadow: 0 0 0 4px rgb(156 135 173 / 13%); }
 .material-filter {
   align-self: start; min-width: 0; margin: 0; padding: 15px 16px 13px;
   border: 1px solid #e7e4e9; border-radius: 15px; background: #fbfafc;
@@ -95,7 +95,7 @@ footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 3
 .details-panel p, .details-panel li { color: #696570; line-height: 1.7; }
 .details-panel li { margin-bottom: 7px; }
 .close-button { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f1edf3; color: #61566c; font-size: 24px; cursor: pointer; }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #a48bb5; outline-offset: 3px; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #766287; outline-offset: 3px; }
 @media (max-width: 700px) {
   .app-shell { width: min(100% - 32px, 560px); padding: 32px 0 26px; }
   .topbar { align-items: flex-start; }
@@ -164,7 +164,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .material-option { min-height: 34px; margin: 0; padding: 5px 9px; border: 1px solid transparent; background: #f5f3f6; cursor: pointer; }
 .material-option.is-selected { border-color: #b7a5c2; background: #f0eaf4; color: #655477 !important; }
 .material-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.material-option:focus-within { outline: 3px solid #a48bb5; outline-offset: 2px; }
+.material-option:focus-within { outline: 3px solid #766287; outline-offset: 2px; }
 .material-symbol { color: #927d9d; font-size: 14px; }
 .adult-filter { min-width: 0; }
 .empty-illustration { position: relative; display: grid; place-items: center; width: 104px; height: 92px; margin: 0 auto 17px; }
