@@ -210,6 +210,18 @@ test('accessibility: small text color tokens meet 4.5:1 contrast against white',
   }
 });
 
+test('empty results: explains the selected filters and can reset them to show available ideas', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Где вы сейчас?' }).selectOption('outdoor');
+  await expect(page.getByRole('heading', { name: 'По этим параметрам пока нет занятий' })).toBeVisible();
+  await expect(page.getByText(/место: на улице/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Сбросить параметры' }).click();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+});
+
 test('favorites: a published safe activity can be saved and remains after reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
