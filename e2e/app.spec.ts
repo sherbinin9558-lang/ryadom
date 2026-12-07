@@ -185,6 +185,8 @@ test('privacy: child data is not collected, persisted, or sent to third-party or
 
 test('accessibility: small text color tokens meet 4.5:1 contrast against white', async ({ page }) => {
   await page.goto('/');
+  // The published book card appears by default; select a situation with no matching activity to expose the empty-state label.
+  await page.locator('.filter-grid select').first().selectOption('move');
   const contrastResults = await page.evaluate(() => {
     const selectors = ['.eyebrow', '.subtitle', '.material-filter > p', '.welcome-strip p', '.empty-kicker', 'footer'];
     const luminance = (r: number, g: number, b: number) => {
