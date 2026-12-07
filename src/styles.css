@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 :root {
-  font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: #292b32;
   background: #f8f7f4;
   font-synthesis: none;
@@ -29,7 +27,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .app-shell { width: min(100% - 48px, 1060px); margin: 0 auto; padding: 54px 0 34px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 30px; }
 .eyebrow { margin: 0 0 10px; color: #89818a; font-size: 10px; font-weight: 800; letter-spacing: .17em; }
-h1 { margin: 0; color: var(--ink); font-family: 'Manrope', sans-serif; font-size: clamp(48px, 7vw, 72px); font-weight: 800; letter-spacing: -.075em; line-height: .98; }
+h1 { margin: 0; color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; font-size: clamp(48px, 7vw, 72px); font-weight: 800; letter-spacing: -.075em; line-height: .98; }
 .subtitle { margin: 13px 0 0; color: #777984; font-size: 16px; }
 .favorite-tab {
   display: inline-flex; align-items: center; justify-content: center; min-height: 46px;
