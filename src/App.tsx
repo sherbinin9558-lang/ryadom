@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { recommendActivities } from './activities/recommend';
 import type { AgeRange, AdultParticipation, Material, Place, RecommendationInput, Situation } from './activities/types';
 import { ACTIVITY_CATALOG } from './data/activities';
@@ -31,6 +31,8 @@ export default function App() {
   const [activeActivityId, setActiveActivityId] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [showFavorites, setShowFavorites] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const detailsTriggerRef = useRef<HTMLButtonElement>(null);
 
   const input: RecommendationInput = { ageRange, situation, place, timeMinutes, ...(materials.length === 0 ? {} : { materials }), ...(adultParticipation === 'any' ? {} : { adultParticipation }) };
   const result = useMemo(() => recommendActivities(ACTIVITY_CATALOG, input), [ageRange, situation, place, timeMinutes, materials, adultParticipation]);
@@ -49,6 +51,25 @@ export default function App() {
     try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable; app remains usable. */ }
   };
   const visibleItems = showFavorites ? allEligible.items.filter((x) => favorites.includes(x.activity.id)) : result.items;
+
+  useEffect(() => {
+    if (!activeActivity) {
+      detailsTriggerRef.current?.focus();
+      return;
+    }
+    closeButtonRef.current?.focus();
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setActiveActivityId(null);
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        closeButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handleDialogKeyDown);
+    return () => document.removeEventListener('keydown', handleDialogKeyDown);
+  }, [activeActivity]);
 
   return (
     <main className="app-shell">
@@ -133,9 +154,9 @@ export default function App() {
             <span className="empty-note">Безопасность важнее количества идей</span>
           </div>
         ) : visibleItems.map(({ activity }) => (
-          <article className="activity-card" key={activity.id}><div><p className="card-meta">{activity.durationMinutes ?? '—'} мин · {activity.ageRanges.join(', ')}</p><h3>{activity.title}</h3><p>{activity.shortDescription}</p><button className="text-button" onClick={() => setActiveActivityId(activity.id)}>Подробнее</button><button className="text-button secondary-action" onClick={() => toggleFavorite(activity.id)}>{favorites.includes(activity.id) ? 'Убрать из избранного' : 'В избранное'}</button></div></article>
+          <article className="activity-card" key={activity.id}><div><p className="card-meta">{activity.durationMinutes ?? '—'} мин · {activity.ageRanges.join(', ')}</p><h3>{activity.title}</h3><p>{activity.shortDescription}</p><button className="text-button" onClick={(event) => { detailsTriggerRef.current = event.currentTarget; setActiveActivityId(activity.id); }}>Подробнее</button><button className="text-button secondary-action" onClick={() => toggleFavorite(activity.id)}>{favorites.includes(activity.id) ? 'Убрать из избранного' : 'В избранное'}</button></div></article>
         ))}
-        {activeActivity && <div className="details-backdrop" role="presentation" onClick={() => setActiveActivityId(null)}><section className="details-panel" role="dialog" aria-modal="true" aria-labelledby="activity-title" onClick={(e) => e.stopPropagation()}><button className="close-button" onClick={() => setActiveActivityId(null)} aria-label="Закрыть">×</button><p className="eyebrow">ИНСТРУКЦИЯ</p><h2 id="activity-title">{activeActivity.title}</h2><p>{activeActivity.shortDescription}</p><h3>Подготовка</h3><p>{activeActivity.preparation}</p><h3>Шаги</h3><ol>{activeActivity.steps.map((step) => <li key={step}>{step}</li>)}</ol><h3>Важно</h3><ul>{activeActivity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul></section></div>}
+        {activeActivity && <div className="details-backdrop" role="presentation" onClick={() => setActiveActivityId(null)}><section className="details-panel" role="dialog" aria-modal="true" aria-labelledby="activity-title" onClick={(e) => e.stopPropagation()}><button ref={closeButtonRef} className="close-button" onClick={() => setActiveActivityId(null)} aria-label="Закрыть">×</button><p className="eyebrow">ИНСТРУКЦИЯ</p><h2 id="activity-title">{activeActivity.title}</h2><p>{activeActivity.shortDescription}</p><h3>Подготовка</h3><p>{activeActivity.preparation}</p><h3>Шаги</h3><ol>{activeActivity.steps.map((step) => <li key={step}>{step}</li>)}</ol><h3>Важно</h3><ul>{activeActivity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul></section></div>}
       </section>
       <footer><span>«Рядом» · идеи для совместного времени</span><span>Без регистрации · данные ребёнка не сохраняются</span></footer>
     </main>
