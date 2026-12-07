@@ -211,3 +211,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 @media (max-width: 560px) {
   .age-group, .adult-filter { grid-column: 1; }
 }
+
+
+/* Safety information is visible on each result before opening its details. */
+.card-safety { margin: 12px 0 16px; padding: 11px 14px 11px 30px; border: 1px solid #f0e2d9; border-radius: 12px; background: #fff9f5; color: #765d55; font-size: 12px; line-height: 1.55; }
+.card-safety li + li { margin-top: 5px; }

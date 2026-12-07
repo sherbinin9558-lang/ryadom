@@ -16,16 +16,17 @@ const AGE_OPTIONS: { value: AgeRange; label: string; detail: string }[] = [
   { value: '1-3', label: '1–3 года', detail: 'Первые открытия' },
   { value: '3-6', label: '3–6 лет', detail: 'Маленький исследователь' },
 ];
-const TIME_OPTIONS: { value: 5 | 10 | 20 | 40; label: string }[] = [
+const TIME_OPTIONS: { value: 5 | 10 | 20 | 40 | null; label: string }[] = [
   { value: 5, label: '5 минут' }, { value: 10, label: '10 минут' },
   { value: 20, label: '20 минут' }, { value: 40, label: '40 минут' },
+  { value: null, label: 'Без ограничения' },
 ];
 
 export default function App() {
   const [ageRange, setAgeRange] = useState<AgeRange>('3-6');
   const [situation, setSituation] = useState<Situation>('calm');
   const [place, setPlace] = useState<Place>('home');
-  const [timeMinutes, setTimeMinutes] = useState<5 | 10 | 20 | 40>(20);
+  const [timeMinutes, setTimeMinutes] = useState<5 | 10 | 20 | 40 | null>(20);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [adultParticipation, setAdultParticipation] = useState<'any' | AdultParticipation>('any');
   const [activeActivityId, setActiveActivityId] = useState<string | null>(null);
@@ -122,7 +123,7 @@ export default function App() {
         <fieldset className="choice-group">
           <legend>Сколько есть времени?</legend>
           <div className="choice-grid time-choices">
-            {TIME_OPTIONS.map((option) => <button type="button" key={option.value} className={timeMinutes === option.value ? 'time-chip is-selected' : 'time-chip'} aria-pressed={timeMinutes === option.value} onClick={() => setTimeMinutes(option.value)}>{option.label}</button>)}
+            {TIME_OPTIONS.map((option) => <button type="button" key={option.value ?? 'unlimited'} className={timeMinutes === option.value ? 'time-chip is-selected' : 'time-chip'} aria-pressed={timeMinutes === option.value} onClick={() => setTimeMinutes(option.value)}>{option.label}</button>)}
           </div>
         </fieldset>
 
@@ -154,7 +155,7 @@ export default function App() {
             <span className="empty-note">Безопасность важнее количества идей</span>
           </div>
         ) : visibleItems.map(({ activity }) => (
-          <article className="activity-card" key={activity.id}><div><p className="card-meta">{activity.durationMinutes ?? '—'} мин · {activity.ageRanges.join(', ')}</p><h3>{activity.title}</h3><p>{activity.shortDescription}</p><button className="text-button" onClick={(event) => { detailsTriggerRef.current = event.currentTarget; setActiveActivityId(activity.id); }}>Подробнее</button><button className="text-button secondary-action" onClick={() => toggleFavorite(activity.id)}>{favorites.includes(activity.id) ? 'Убрать из избранного' : 'В избранное'}</button></div></article>
+          <article className="activity-card" key={activity.id}><div><p className="card-meta">{activity.durationMinutes === null ? 'Время не указано' : `${activity.durationMinutes} мин`} · {activity.ageRanges.join(', ')}</p><h3>{activity.title}</h3><p>{activity.shortDescription}</p><ul className="card-safety" aria-label="Ограничения и безопасность">{activity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul><button className="text-button" onClick={(event) => { detailsTriggerRef.current = event.currentTarget; setActiveActivityId(activity.id); }}>Подробнее</button><button className="text-button secondary-action" onClick={() => toggleFavorite(activity.id)}>{favorites.includes(activity.id) ? 'Убрать из избранного' : 'В избранное'}</button></div></article>
         ))}
         {activeActivity && <div className="details-backdrop" role="presentation" onClick={() => setActiveActivityId(null)}><section className="details-panel" role="dialog" aria-modal="true" aria-labelledby="activity-title" onClick={(e) => e.stopPropagation()}><button ref={closeButtonRef} className="close-button" onClick={() => setActiveActivityId(null)} aria-label="Закрыть">×</button><p className="eyebrow">ИНСТРУКЦИЯ</p><h2 id="activity-title">{activeActivity.title}</h2><p>{activeActivity.shortDescription}</p><h3>Подготовка</h3><p>{activeActivity.preparation}</p><h3>Шаги</h3><ol>{activeActivity.steps.map((step) => <li key={step}>{step}</li>)}</ol><h3>Важно</h3><ul>{activeActivity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul></section></div>}
       </section>

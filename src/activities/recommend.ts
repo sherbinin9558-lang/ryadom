@@ -15,7 +15,7 @@ export function validateRecommendationInput(raw: unknown): RecommendationInput {
   if (i.situation !== undefined && !SITUATIONS.includes(i.situation as (typeof SITUATIONS)[number])) throw new Error('invalid situation');
   if (i.place !== undefined && !PLACES.includes(i.place as (typeof PLACES)[number])) throw new Error('invalid place');
   if (i.adultParticipation !== undefined && !ADULT_PARTICIPATION.includes(i.adultParticipation as AdultParticipation)) throw new Error('invalid adultParticipation');
-  if (i.timeMinutes !== undefined && !(typeof i.timeMinutes === 'number' && (DURATIONS as readonly number[]).includes(i.timeMinutes))) throw new Error('invalid timeMinutes');
+  if (i.timeMinutes !== undefined && i.timeMinutes !== null && !(typeof i.timeMinutes === 'number' && (DURATIONS as readonly number[]).includes(i.timeMinutes))) throw new Error('invalid timeMinutes');
   if (i.materials !== undefined) {
     if (!Array.isArray(i.materials)) throw new Error('materials must be an array');
     for (const m of i.materials) if (!MATERIALS.includes(m as Material)) throw new Error(`invalid material: ${String(m)}`);
@@ -61,7 +61,7 @@ function matchesMaterials(a: Activity, available?: Material[]): boolean {
 function score(a: Activity, input: RecommendationInput): ScoredActivity {
   let value = 0; const reasons: string[] = [];
   if (input.situation && a.situations.includes(input.situation)) { value += 10; reasons.push('совпадает ситуация'); }
-  if (input.timeMinutes !== undefined && a.durationMinutes === input.timeMinutes) { value += 5; reasons.push('точное совпадение по времени'); }
+  if (input.timeMinutes !== undefined && input.timeMinutes !== null && a.durationMinutes === input.timeMinutes) { value += 5; reasons.push('точное совпадение по времени'); }
   return { activity: a, score: value, reasons };
 }
 export function recommendActivities(rawActivities: unknown[], rawInput: unknown): RecommendationResult {
@@ -70,7 +70,7 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
   const { valid } = validateActivityCollection(rawActivities);
   const published = valid.filter((a) => a.editorialStatus === 'published');
   const safe = published.filter((a) => passesAutomatedSafetyRules(a).rulesPassed);
-  const filtered = safe.filter((a) => (!input.ageRange || a.ageRanges.includes(input.ageRange)) && matchesSituation(a, input.situation) && (!input.place || a.places.includes(input.place)) && (input.timeMinutes === undefined || (a.durationMinutes !== null && a.durationMinutes <= input.timeMinutes)) && matchesMaterials(a, input.materials) && (!input.adultParticipation || participationRank[a.adultParticipation] <= participationRank[input.adultParticipation]));
+  const filtered = safe.filter((a) => (!input.ageRange || a.ageRanges.includes(input.ageRange)) && matchesSituation(a, input.situation) && (!input.place || a.places.includes(input.place)) && (input.timeMinutes === undefined || input.timeMinutes === null || (a.durationMinutes !== null && a.durationMinutes <= input.timeMinutes)) && matchesMaterials(a, input.materials) && (!input.adultParticipation || participationRank[a.adultParticipation] <= participationRank[input.adultParticipation]));
   if (!filtered.length) {
     const filters = Object.entries(input).filter(([, v]) => v !== undefined && v !== null && (!Array.isArray(v) || v.length > 0)).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`);
     const reasonIfEmpty = published.length === 0 ? 'Пока нет опубликованных занятий.' : safe.length === 0 ? 'Пока нет занятий, прошедших автоматические проверки.' : `Нет подходящих занятий${filters.length ? ` (${filters.join('; ')})` : ''}. Измените фильтры.`;
