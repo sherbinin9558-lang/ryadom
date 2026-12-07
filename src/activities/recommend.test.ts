@@ -79,10 +79,14 @@ describe('recommendation pipeline', () => {
     expect(result.items.map(({ activity }) => activity.id)).toEqual(['book-travel']);
     expect(result.items.every(({ activity }) => activity.editorialStatus === 'published')).toBe(true);
   });
-  it('returns an explanatory empty state when no published activity matches the selected situation', () => {
-    const result = recommendActivities(ACTIVITY_CATALOG, { situation: 'move' });
+  it('returns a user-readable empty state with translated filter values', () => {
+    const result = recommendActivities(ACTIVITY_CATALOG, { situation: 'move', place: 'outdoor', timeMinutes: 5 });
     expect(result.items).toEqual([]);
-    expect(result.reasonIfEmpty).toMatch(/нет подходящих занятий/i);
+    expect(result.reasonIfEmpty).toContain('Нет занятий, подходящих под выбранные условия');
+    expect(result.reasonIfEmpty).toContain('хочется двигаться');
+    expect(result.reasonIfEmpty).toContain('на улице');
+    expect(result.reasonIfEmpty).toContain('до 5 минут');
+    expect(result.reasonIfEmpty).not.toContain('situation:');
   });
   it('matches an activity requiring multiple materials only when all are selected', () => {
     const card = makeCard({ id: 'two-materials', editorialStatus: 'published', ageRanges: ['3-6'], requiredMaterials: ['paper', 'pencils'], optionalMaterials: [], supervisionRequired: false, constantAttentionRequired: false, hasSmallParts: false, chokingHazard: false, active: false });
