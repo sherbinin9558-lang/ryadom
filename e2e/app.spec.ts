@@ -57,3 +57,24 @@ test('mobile 375px: filters fit and can be changed by touch-style click', async 
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+
+test('PWA: app shell opens after the browser goes offline', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Подбор занятий' })).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
