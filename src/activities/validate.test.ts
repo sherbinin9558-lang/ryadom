@@ -2,9 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { validateActivity, validateActivityCollection } from './validate';
 import { recommendActivities } from './recommend';
 import { ACTIVITY_CATALOG } from '../data/activities';
+import { ACTIVITY_CATEGORIES, ACTIVITY_CATEGORY_LABELS } from './types';
+
+describe('activity category labels', () => {
+  it('provides a Russian label for every supported category', () => {
+    expect(Object.keys(ACTIVITY_CATEGORY_LABELS).sort()).toEqual([...ACTIVITY_CATEGORIES].sort());
+    for (const category of ACTIVITY_CATEGORIES) expect(ACTIVITY_CATEGORY_LABELS[category].trim().length).toBeGreaterThan(0);
+  });
+});
 
 describe('validateActivity', () => {
   it('accepts structurally valid editorial drafts', () => { for (const card of ACTIVITY_CATALOG) expect(validateActivity(card).ok).toBe(true); });
+  it('rejects missing editorial metadata and variants', () => { const { category: _category, imageUrl: _imageUrl, simplerVariant: _simple, harderVariant: _hard, ...incomplete } = ACTIVITY_CATALOG[0]; const result = validateActivity(incomplete); expect(result.ok).toBe(false); expect(result.errors).toContain('category is required'); expect(result.errors).toContain('imageUrl is required'); expect(result.errors).toContain('simplerVariant is required'); expect(result.errors).toContain('harderVariant is required'); });
+  it('rejects unsafe image URL schemes', () => { const result = validateActivity({ ...ACTIVITY_CATALOG[0], imageUrl: 'javascript:alert(1)' }); expect(result.ok).toBe(false); expect(result.errors).toContain('imageUrl must be null, a root-relative path, or an https URL'); });
   it('rejects null and arrays', () => { expect(validateActivity(null).ok).toBe(false); expect(validateActivity([]).ok).toBe(false); });
   it('rejects unknown activity fields', () => { const result = validateActivity({ ...ACTIVITY_CATALOG[0], unexpected: true }); expect(result.ok).toBe(false); expect(result.errors).toContain('unknown field: unexpected'); });
   it('rejects constant attention without supervision', () => { const result = validateActivity({ ...ACTIVITY_CATALOG[0], constantAttentionRequired: true, supervisionRequired: false }); expect(result.ok).toBe(false); expect(result.errors).toContain('constantAttentionRequired requires supervisionRequired'); });
