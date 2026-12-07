@@ -15,6 +15,11 @@ test('desktop: filters are usable and expose their selected state', async ({ pag
   await time.click();
   await expect(time).toHaveAttribute('aria-pressed', 'true');
 
+  const unlimitedTime = page.getByRole('button', { name: 'Без ограничения' });
+  await unlimitedTime.click();
+  await expect(unlimitedTime).toHaveAttribute('aria-pressed', 'true');
+  await expect(time).toHaveAttribute('aria-pressed', 'false');
+
   const paper = page.getByRole('checkbox', { name: 'Бумага' });
   await paper.check();
   await expect(paper).toBeChecked();
