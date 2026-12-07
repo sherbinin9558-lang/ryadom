@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { validateActivity, validateActivityCollection } from './validate';
 import { recommendActivities } from './recommend';
 import { ACTIVITY_CATALOG } from '../data/activities';
+import { ACTIVITY_CATEGORIES, ACTIVITY_CATEGORY_LABELS } from './types';
+
+describe('activity category labels', () => {
+  it('provides a Russian label for every supported category', () => {
+    expect(Object.keys(ACTIVITY_CATEGORY_LABELS).sort()).toEqual([...ACTIVITY_CATEGORIES].sort());
+    for (const category of ACTIVITY_CATEGORIES) expect(ACTIVITY_CATEGORY_LABELS[category].trim().length).toBeGreaterThan(0);
+  });
+});
 
 describe('validateActivity', () => {
   it('accepts structurally valid editorial drafts', () => { for (const card of ACTIVITY_CATALOG) expect(validateActivity(card).ok).toBe(true); });

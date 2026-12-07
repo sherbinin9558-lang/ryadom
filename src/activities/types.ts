@@ -2,6 +2,18 @@ export const AGE_RANGES = ['0-1', '1-3', '3-6'] as const;
 export type AgeRange = (typeof AGE_RANGES)[number];
 export const ACTIVITY_CATEGORIES = ['creativity', 'building', 'movement', 'logic', 'books-stories', 'music', 'world', 'role-play', 'sensory', 'everyday'] as const;
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
+export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
+  creativity: 'Творчество',
+  building: 'Конструирование',
+  movement: 'Движение',
+  logic: 'Логика',
+  'books-stories': 'Книги и истории',
+  music: 'Музыка',
+  world: 'Окружающий мир',
+  'role-play': 'Сюжетные игры',
+  sensory: 'Сенсорные занятия',
+  everyday: 'Повседневные занятия',
+};
 export const PLACES = ['home', 'outdoor', 'travel'] as const;
 export type Place = (typeof PLACES)[number];
 export const MATERIALS = ['none', 'paper', 'pencils', 'blocks', 'toys', 'clay', 'books', 'other'] as const;
