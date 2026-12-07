@@ -52,6 +52,20 @@ test('keyboard: primary controls can be reached and show a visible focus indicat
   await expect(page.getByRole('combobox', { name: 'Где вы сейчас?' })).toBeVisible();
 });
 
+test('keyboard: select filter keeps a visible high-contrast focus outline', async ({ page }) => {
+  await page.goto('/');
+  const situation = page.getByRole('combobox', { name: 'Ситуация' });
+
+  for (let index = 0; index < 12; index += 1) {
+    await page.keyboard.press('Tab');
+    if (await situation.evaluate((element) => element === document.activeElement)) break;
+  }
+
+  await expect(situation).toBeFocused();
+  await expect.poll(() => situation.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe('3px');
+  await expect.poll(() => situation.evaluate((element) => getComputedStyle(element).outlineColor)).toBe('rgb(118, 98, 135)');
+});
+
 test('reflow: 640 CSS pixels (200% desktop-zoom equivalent) and 320px have no horizontal overflow', async ({ page }) => {
   for (const width of [640, 320]) {
     await page.setViewportSize({ width, height: 900 });
