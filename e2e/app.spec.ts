@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+
+test('desktop: filters are usable and expose their selected state', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Подбор занятий' })).toBeVisible();
+
+  const age = page.getByRole('button', { name: /1–3 года/ });
+  await age.click();
+  await expect(age).toHaveAttribute('aria-pressed', 'true');
+
+  const time = page.getByRole('button', { name: '5 минут' });
+  await time.click();
+  await expect(time).toHaveAttribute('aria-pressed', 'true');
+
+  const paper = page.getByRole('checkbox', { name: 'Бумага' });
+  await paper.check();
+  await expect(paper).toBeChecked();
+
+  await page.getByRole('combobox', { name: 'Ситуация' }).selectOption('bored');
+  await expect(page.getByRole('combobox', { name: 'Ситуация' })).toHaveValue('bored');
+
+  const favorites = page.getByRole('button', { name: /Избранное/ });
+  await favorites.click();
+  await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('mobile 320px: page has no horizontal overflow and controls remain visible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Рядом.' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Возраст ребёнка' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /0–1 год/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '40 минут' })).toBeVisible();
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+});
+
+test('mobile 375px: filters fit and can be changed by touch-style click', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+
+  const age = page.getByRole('button', { name: /3–6 лет/ });
+  await age.click();
+  await expect(age).toHaveAttribute('aria-pressed', 'true');
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+});
