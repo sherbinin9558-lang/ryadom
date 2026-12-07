@@ -97,3 +97,53 @@ test('PWA: app shell opens after the browser goes offline', async ({ page, conte
     await context.setOffline(false);
   }
 });
+
+
+test('privacy: child data is not collected, persisted, or sent to third-party origins', async ({ page, context }) => {
+  const requestedUrls: string[] = [];
+  const requestMethods: string[] = [];
+  page.on('request', (request) => {
+    requestedUrls.push(request.url());
+    requestMethods.push(request.method());
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /0–1 год/ }).click();
+  await page.getByRole('combobox', { name: 'Ситуация' }).selectOption('bored');
+
+  const storage = await page.evaluate(async () => ({
+    localStorageKeys: Object.keys(localStorage),
+    favoriteIds: localStorage.getItem('ryadom:favorites:v1'),
+    sessionStorageKeys: Object.keys(sessionStorage),
+    indexedDb: await indexedDB.databases(),
+    personalInputCount: document.querySelectorAll(
+      'input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="file"], textarea',
+    ).length,
+    visibleNameOrBirthDateLabels: [...document.querySelectorAll('label, legend, input, select')]
+      .map((element) => element.textContent ?? element.getAttribute('aria-label') ?? '')
+      .filter((text) => /имя ребёнка|дата рождения|телефон/i.test(text)).length,
+  }));
+
+  const origin = new URL(page.url()).origin;
+  const externalRequests = requestedUrls.filter((url) => new URL(url).origin !== origin);
+  const nonGetRequests = requestMethods.filter((method) => method !== 'GET');
+  const cookies = await context.cookies();
+
+  expect(storage.localStorageKeys.every((key) => key === 'ryadom:favorites:v1')).toBe(true);
+  if (storage.favoriteIds !== null) {
+    const ids: unknown = JSON.parse(storage.favoriteIds);
+    expect(Array.isArray(ids)).toBe(true);
+    expect(ids.every((id) => typeof id === 'string')).toBe(true);
+  }
+  expect(storage.sessionStorageKeys).toEqual([]);
+  expect(storage.indexedDb).toEqual([]);
+  expect(storage.personalInputCount).toBe(0);
+  expect(storage.visibleNameOrBirthDateLabels).toBe(0);
+  expect(cookies).toEqual([]);
+  expect(externalRequests).toEqual([]);
+  expect(nonGetRequests).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: /3–6 лет/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('combobox', { name: 'Ситуация' })).toHaveValue('calm');
+});
