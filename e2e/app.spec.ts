@@ -181,3 +181,29 @@ test('privacy: child data is not collected, persisted, or sent to third-party or
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Ситуация' })).toHaveValue('calm');
 });
+
+
+test('accessibility: small text color tokens meet 4.5:1 contrast against white', async ({ page }) => {
+  await page.goto('/');
+  const contrastResults = await page.evaluate(() => {
+    const selectors = ['.eyebrow', '.subtitle', '.material-filter > p', '.welcome-strip p', '.empty-kicker', 'footer'];
+    const luminance = (r: number, g: number, b: number) => {
+      const channels = [r, g, b].map((value) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    };
+    return selectors.map((selector) => {
+      const element = document.querySelector(selector);
+      if (!element) return { selector, ratio: 0 };
+      const values = [...getComputedStyle(element).color.matchAll(/[0-9.]+/g)].slice(0, 3).map((match) => Number(match[0]));
+      if (values.length !== 3) return { selector, ratio: 0 };
+      const foreground = luminance(values[0], values[1], values[2]);
+      return { selector, ratio: 1.05 / (foreground + 0.05) };
+    });
+  });
+  for (const result of contrastResults) {
+    expect(result.ratio, result.selector).toBeGreaterThanOrEqual(4.5);
+  }
+});
