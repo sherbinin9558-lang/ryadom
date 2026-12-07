@@ -1,4 +1,4 @@
-import { ADULT_PARTICIPATION, AGE_RANGES, DURATIONS, EDITORIAL_STATUSES, MATERIALS, PLACES, SITUATIONS, type Activity, type Material } from './types';
+import { ACTIVITY_CATEGORIES, ADULT_PARTICIPATION, AGE_RANGES, DURATIONS, EDITORIAL_STATUSES, MATERIALS, PLACES, SITUATIONS, type Activity, type Material } from './types';
 export type ValidationResult = { ok: boolean; errors: string[] };
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -9,17 +9,21 @@ const oneOf = <T extends string>(value: unknown, values: readonly T[]): value is
 const nonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 const stringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(nonEmptyString);
 const enumArray = <T extends string>(value: unknown, values: readonly T[]): value is T[] => Array.isArray(value) && value.length > 0 && value.every((item) => oneOf(item, values)) && new Set(value).size === value.length;
-const ACTIVITY_KEYS = new Set(['id', 'title', 'shortDescription', 'ageRanges', 'durationMinutes', 'places', 'requiredMaterials', 'optionalMaterials', 'situations', 'adultParticipation', 'supervisionRequired', 'constantAttentionRequired', 'hasSmallParts', 'chokingHazard', 'active', 'preparation', 'steps', 'safetyNotes', 'editorialStatus']);
+const ACTIVITY_KEYS = new Set(['id', 'title', 'shortDescription', 'category', 'imageUrl', 'simplerVariant', 'harderVariant', 'ageRanges', 'durationMinutes', 'places', 'requiredMaterials', 'optionalMaterials', 'situations', 'adultParticipation', 'supervisionRequired', 'constantAttentionRequired', 'hasSmallParts', 'chokingHazard', 'active', 'preparation', 'steps', 'safetyNotes', 'editorialStatus']);
 export function validateActivity(raw: unknown): ValidationResult {
   const errors: string[] = [];
   if (!isPlainObject(raw)) return { ok: false, errors: ['activity must be a plain object'] };
   const a = raw;
   for (const key of Object.keys(a)) if (!ACTIVITY_KEYS.has(key)) errors.push(`unknown field: ${key}`);
-  const requiredKeys = ['id', 'title', 'shortDescription', 'ageRanges', 'durationMinutes', 'places', 'requiredMaterials', 'optionalMaterials', 'situations', 'adultParticipation', 'supervisionRequired', 'constantAttentionRequired', 'hasSmallParts', 'chokingHazard', 'active', 'preparation', 'steps', 'safetyNotes', 'editorialStatus'];
+  const requiredKeys = ['id', 'title', 'shortDescription', 'category', 'imageUrl', 'simplerVariant', 'harderVariant', 'ageRanges', 'durationMinutes', 'places', 'requiredMaterials', 'optionalMaterials', 'situations', 'adultParticipation', 'supervisionRequired', 'constantAttentionRequired', 'hasSmallParts', 'chokingHazard', 'active', 'preparation', 'steps', 'safetyNotes', 'editorialStatus'];
   for (const key of requiredKeys) if (!(key in a)) errors.push(`${key} is required`);
   if (!nonEmptyString(a.id)) errors.push('id must be a non-empty string');
   if (!nonEmptyString(a.title)) errors.push('title must be a non-empty string');
   if (!nonEmptyString(a.shortDescription)) errors.push('shortDescription must be a non-empty string');
+  if (!oneOf(a.category, ACTIVITY_CATEGORIES)) errors.push('category is invalid');
+  if (a.imageUrl !== null && (typeof a.imageUrl !== 'string' || !(/^\/(?!\/)[^\\\s]*$/.test(a.imageUrl) || /^https:\/\/[^\s]+$/i.test(a.imageUrl)))) errors.push('imageUrl must be null, a root-relative path, or an https URL');
+  if (!nonEmptyString(a.simplerVariant)) errors.push('simplerVariant must be a non-empty string');
+  if (!nonEmptyString(a.harderVariant)) errors.push('harderVariant must be a non-empty string');
   if (!enumArray(a.ageRanges, AGE_RANGES)) errors.push('ageRanges must contain unique valid age ranges');
   if (a.durationMinutes !== null && !(typeof a.durationMinutes === 'number' && (DURATIONS as readonly number[]).includes(a.durationMinutes))) errors.push('durationMinutes is invalid');
   if (!enumArray(a.places, PLACES)) errors.push('places must contain unique valid places');
