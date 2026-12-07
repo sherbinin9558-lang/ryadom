@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { recommendActivities, passesAutomatedSafetyRules, validateRecommendationInput } from './recommend';
+import { recommendActivities, passesAutomatedSafetyRules, passesAutomatedPublicationChecks, checkEditorialConsistency, validateRecommendationInput } from './recommend';
 import { ACTIVITY_CATALOG } from '../data/activities';
 import type { Activity } from './types';
 const base = ACTIVITY_CATALOG[0];
 let testCardCounter = 0;
 const makeCard = (overrides: Partial<Activity> = {}): Activity => ({ ...base, ...overrides, id: `test-${++testCardCounter}`, editorialStatus: 'published' });
+
+describe('automated publication checks', () => {
+  it('requires both a valid card structure and passing safety rules', () => {
+    const safePublished = makeCard({ hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false });
+    expect(passesAutomatedPublicationChecks(safePublished)).toBe(true);
+    expect(passesAutomatedPublicationChecks(makeCard({ title: '' }))).toBe(false);
+    expect(passesAutomatedPublicationChecks(makeCard({ chokingHazard: true, ageRanges: ['3-6'], supervisionRequired: true, constantAttentionRequired: false, adultParticipation: 'medium' }))).toBe(false);
+  });
+  it('reports structural and safety errors for published cards but ignores drafts', () => {
+    const invalidPublished = makeCard({ title: '' });
+    const unsafePublished = makeCard({ chokingHazard: true, ageRanges: ['3-6'], supervisionRequired: true, constantAttentionRequired: false, adultParticipation: 'medium' });
+    const draft = { ...base };
+    const result = checkEditorialConsistency([invalidPublished, unsafePublished, draft]);
+    expect(result.errors).toHaveLength(2);
+    expect(result.errors[0].reasons).toContain('title must be a non-empty string');
+    expect(result.errors[1].reasons).toContain('choking hazard: constant attention required');
+  });
+});
 
 describe('automated safety rules', () => {
   it('rejects small parts for ages below 3', () => { const result = passesAutomatedSafetyRules(makeCard({ hasSmallParts: true, ageRanges: ['1-3'], supervisionRequired: true, constantAttentionRequired: true })); expect(result.rulesPassed).toBe(false); expect(result.reasons).toContain('small parts: not allowed for age 1-3'); });

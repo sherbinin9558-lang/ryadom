@@ -1,5 +1,5 @@
 import { ADULT_PARTICIPATION, AGE_RANGES, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
-import { validateActivityCollection } from './validate';
+import { validateActivity, validateActivityCollection } from './validate';
 const participationRank: Record<AdultParticipation, number> = { minimal: 0, medium: 1, high: 2 };
 const inputKeys = new Set(['ageRange', 'situation', 'place', 'timeMinutes', 'materials', 'adultParticipation']);
 const plainObject = (v: unknown): v is Record<string, unknown> => {
@@ -81,7 +81,18 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
   return { items };
 }
 export function isPublished(a: Activity): boolean { return a.editorialStatus === 'published'; }
-export function passesAutomatedPublicationChecks(a: Activity): boolean { return passesAutomatedSafetyRules(a).rulesPassed; }
+export function passesAutomatedPublicationChecks(a: Activity): boolean {
+  const validation = validateActivity(a);
+  return validation.ok && passesAutomatedSafetyRules(a).rulesPassed;
+}
 export function checkEditorialConsistency(items: Activity[]): { errors: { id: string; reasons: string[] }[] } {
-  return { errors: items.filter((a) => a.editorialStatus === 'published' && !passesAutomatedSafetyRules(a).rulesPassed).map((a) => ({ id: a.id, reasons: passesAutomatedSafetyRules(a).reasons })) };
+  const errors: { id: string; reasons: string[] }[] = [];
+  for (const activity of items) {
+    if (activity.editorialStatus !== 'published') continue;
+    const validation = validateActivity(activity);
+    const reasons = [...validation.errors];
+    if (validation.ok) reasons.push(...passesAutomatedSafetyRules(activity).reasons);
+    if (reasons.length > 0) errors.push({ id: typeof activity.id === 'string' ? activity.id : '<unknown>', reasons });
+  }
+  return { errors };
 }
