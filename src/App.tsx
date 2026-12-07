@@ -45,6 +45,13 @@ export default function App() {
     setFavorites(next);
     try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable; app remains usable. */ }
   };
+  const resetFilters = () => {
+    setSituation('calm');
+    setPlace('home');
+    setTimeMinutes(20);
+    setMaterials([]);
+    setAdultParticipation('any');
+  };
   const visibleItems = showFavorites ? allEligible.items.filter((x) => favorites.includes(x.activity.id)) : result.items;
 
   useEffect(() => {
@@ -134,9 +141,14 @@ export default function App() {
         <div className="section-heading"><div><p className="eyebrow">{showFavorites ? 'СОХРАНЁННОЕ' : 'ВАШ ВЫБОР'}</p><h2>{showFavorites ? 'Избранное' : 'Идеи для вас'}</h2></div><span className="count">{visibleItems.length}</span></div>
         {visibleItems.length === 0 ? (
           <div className="empty-state"><div className="empty-illustration" aria-hidden="true"><span className="empty-sun">✳</span><span className="empty-orbit">♡</span></div>
-            <p className="empty-kicker">{showFavorites ? 'ВАША КОЛЛЕКЦИЯ' : 'СОВСЕМ СКОРО'}</p>
-            <h3>{showFavorites ? 'Пока нечего добавить в избранное' : 'Готовим для вас хорошие идеи'}</h3>
-            <p>{showFavorites ? (allEligible.items.length === 0 ? 'Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.' : 'Нажимайте «В избранное» на карточках занятий — они появятся в этой подборке.') : 'Сейчас карточки проходят ручную проверку материалов и безопасности. Мы покажем их после проверки — не будем предлагать непроверенные занятия.'}</p>
+            <p className="empty-kicker">{showFavorites ? 'ВАША КОЛЛЕКЦИЯ' : allEligible.items.length === 0 ? 'СОВСЕМ СКОРО' : 'ПОДБОР ПО ПАРАМЕТРАМ'}</p>
+            <h3>{showFavorites ? 'Пока нечего добавить в избранное' : allEligible.items.length === 0 ? 'Готовим для вас хорошие идеи' : 'По этим параметрам пока нет занятий'}</h3>
+            <p>{showFavorites
+              ? (allEligible.items.length === 0 ? 'Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.' : 'Чтобы добавить занятие, откройте его карточку и нажмите «В избранное». Сохранённые занятия появятся здесь.')
+              : allEligible.items.length === 0
+                ? 'Пока нет проверенных и опубликованных занятий. Мы не показываем занятия, которые ещё не прошли проверку безопасности.'
+                : result.reasonIfEmpty ?? 'Измените параметры подбора и попробуйте снова.'}</p>
+            {!showFavorites && allEligible.items.length > 0 && <button className="text-button" onClick={resetFilters}>Сбросить параметры</button>}
             <span className="empty-note">Безопасность важнее количества идей</span>
           </div>
         ) : visibleItems.map(({ activity }) => (
