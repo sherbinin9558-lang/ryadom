@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { AGE_RANGES } from './types';
 import { recommendActivities, passesAutomatedSafetyRules, passesAutomatedPublicationChecks, checkEditorialConsistency, validateRecommendationInput } from './recommend';
 import { ACTIVITY_CATALOG } from '../data/activities';
 import type { Activity } from './types';
 const base = ACTIVITY_CATALOG[0];
 let testCardCounter = 0;
-const makeCard = (overrides: Partial<Activity> = {}): Activity => ({ ...base, ...overrides, id: `test-${++testCardCounter}`, editorialStatus: 'published' });
+const makeCard = (overrides: Partial<Activity> = {}): Activity => ({ ...base, ...overrides, ageRanges: overrides.ageRanges ?? [...AGE_RANGES], id: `test-${++testCardCounter}`, editorialStatus: 'published' });
 
 describe('automated publication checks', () => {
   it('requires both a valid card structure and passing safety rules', () => {
@@ -36,6 +37,16 @@ describe('automated safety rules', () => {
     expect(recommendActivities([card], {}).items).toHaveLength(0);
   });
   it('does not equate passing automated rules with editorial publication', () => { const result = recommendActivities([base], {}); expect(result.items).toHaveLength(0); });
+  it('rejects a published card that is not verified for every age range when no age is selected', () => {
+    const narrow = makeCard({ ageRanges: ['1-3', '3-6'] });
+    expect(recommendActivities([narrow], {}).items).toHaveLength(0);
+    expect(passesAutomatedPublicationChecks(narrow)).toBe(false);
+    expect(checkEditorialConsistency([narrow]).errors[0].reasons).toContain('age suitability: not verified for all supported age ranges');
+  });
+  it('allows a published card verified for all supported age ranges', () => {
+    const broad = makeCard({ ageRanges: [...AGE_RANGES] });
+    expect(recommendActivities([broad], {}).items.map(({ activity }) => activity.id)).toEqual([broad.id]);
+  });
   it('rejects active activities without constant attention', () => { const result = passesAutomatedSafetyRules(makeCard({ active: true, supervisionRequired: true, constantAttentionRequired: false })); expect(result.rulesPassed).toBe(false); });
 });
 
@@ -51,7 +62,7 @@ describe('input validation', () => {
 
 describe('recommendation pipeline', () => {
   it('filters by situation and place without using child age as an input', () => {
-    const card = makeCard({ situations: ['calm'], places: ['home'], ageRanges: ['1-3'], hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false });
+    const card = makeCard({ situations: ['calm'], places: ['home'], ageRanges: [...AGE_RANGES], hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false });
     expect(recommendActivities([card], { situation: 'bored' }).items).toHaveLength(0);
     expect(recommendActivities([card], { place: 'outdoor' }).items).toHaveLength(0);
     expect(recommendActivities([card], { situation: 'calm', place: 'home' }).items).toHaveLength(1);
@@ -74,10 +85,10 @@ describe('recommendation pipeline', () => {
     expect(recommendActivities([lowDemand], { situation: 'mom-busy' }).items).toHaveLength(1);
   });
 
-  it('does not expose needs-review drafts and includes the explicitly published book card', () => {
+  it('does not expose drafts or cards without broad age suitability', () => {
     const result = recommendActivities(ACTIVITY_CATALOG, {});
-    expect(result.items.map(({ activity }) => activity.id)).toEqual(['book-travel']);
-    expect(result.items.every(({ activity }) => activity.editorialStatus === 'published')).toBe(true);
+    expect(result.items).toEqual([]);
+    expect(result.reasonIfEmpty).toMatch(/проверенных для всех возрастных групп/i);
   });
   it('returns a user-readable empty state with translated filter values', () => {
     const result = recommendActivities(ACTIVITY_CATALOG, { situation: 'move', place: 'outdoor', timeMinutes: 5 });
@@ -89,7 +100,7 @@ describe('recommendation pipeline', () => {
     expect(result.reasonIfEmpty).not.toContain('situation:');
   });
   it('matches an activity requiring multiple materials only when all are selected', () => {
-    const card = makeCard({ id: 'two-materials', editorialStatus: 'published', ageRanges: ['3-6'], requiredMaterials: ['paper', 'pencils'], optionalMaterials: [], supervisionRequired: false, constantAttentionRequired: false, hasSmallParts: false, chokingHazard: false, active: false });
+    const card = makeCard({ id: 'two-materials', editorialStatus: 'published', ageRanges: [...AGE_RANGES], requiredMaterials: ['paper', 'pencils'], optionalMaterials: [], supervisionRequired: false, constantAttentionRequired: false, hasSmallParts: false, chokingHazard: false, active: false });
     expect(recommendActivities([card], { materials: ['paper'] }).items).toHaveLength(0);
     expect(recommendActivities([card], { materials: ['paper', 'pencils'] }).items).toHaveLength(1);
   });
