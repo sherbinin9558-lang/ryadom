@@ -1,4 +1,4 @@
-import { ADULT_PARTICIPATION, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
+import { AGE_RANGES, ADULT_PARTICIPATION, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
 import { validateActivity, validateActivityCollection } from './validate';
 const participationRank: Record<AdultParticipation, number> = { minimal: 0, medium: 1, high: 2 };
 const inputKeys = new Set(['situation', 'place', 'timeMinutes', 'materials', 'adultParticipation']);
@@ -65,12 +65,19 @@ function score(a: Activity, input: RecommendationInput): ScoredActivity {
   if (input.timeMinutes !== undefined && input.timeMinutes !== null && a.durationMinutes === input.timeMinutes) { value += 5; reasons.push('точное совпадение по времени'); }
   return { activity: a, score: value, reasons };
 }
+function isSuitableWhenChildAgeIsUnknown(a: Activity): boolean {
+  return AGE_RANGES.every((range) => a.ageRanges.includes(range));
+}
+
 export function recommendActivities(rawActivities: unknown[], rawInput: unknown): RecommendationResult {
   if (!Array.isArray(rawActivities)) throw new Error('activities must be an array');
   const input = validateRecommendationInput(rawInput);
   const { valid } = validateActivityCollection(rawActivities);
   const published = valid.filter((a) => a.editorialStatus === 'published');
-  const safe = published.filter((a) => passesAutomatedSafetyRules(a).rulesPassed);
+  const safetyEligible = published.filter((a) => passesAutomatedSafetyRules(a).rulesPassed);
+  // Age is not collected by the app. Without an age selection, only recommend cards
+  // editorially verified for every supported age range.
+  const safe = safetyEligible.filter(isSuitableWhenChildAgeIsUnknown);
   const filtered = safe.filter((a) => matchesSituation(a, input.situation) && (!input.place || a.places.includes(input.place)) && (input.timeMinutes === undefined || input.timeMinutes === null || (a.durationMinutes !== null && a.durationMinutes <= input.timeMinutes)) && matchesMaterials(a, input.materials) && (!input.adultParticipation || participationRank[a.adultParticipation] <= participationRank[input.adultParticipation]));
   if (!filtered.length) {
     const situationLabels: Record<NonNullable<RecommendationInput['situation']>, string> = {
@@ -97,9 +104,11 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
     ].filter((value): value is string => value !== null);
     const reasonIfEmpty = published.length === 0
       ? 'Пока нет опубликованных занятий.'
-      : safe.length === 0
+      : safetyEligible.length === 0
         ? 'Пока нет занятий, прошедших автоматические проверки безопасности.'
-        : `Нет занятий, подходящих под выбранные условия${filters.length ? `: ${filters.join('; ')}` : ''}. Измените параметры или сбросьте фильтры.`;
+        : safe.length === 0
+          ? 'Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.'
+          : `Нет занятий, подходящих под выбранные условия${filters.length ? `: ${filters.join('; ')}` : ''}. Измените параметры или сбросьте фильтры.`;
     return { items: [], reasonIfEmpty };
   }
   const items = filtered.map((a) => score(a, input));
@@ -109,7 +118,7 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
 export function isPublished(a: Activity): boolean { return a.editorialStatus === 'published'; }
 export function passesAutomatedPublicationChecks(a: Activity): boolean {
   const validation = validateActivity(a);
-  return validation.ok && passesAutomatedSafetyRules(a).rulesPassed;
+  return validation.ok && isSuitableWhenChildAgeIsUnknown(a) && passesAutomatedSafetyRules(a).rulesPassed;
 }
 export function checkEditorialConsistency(items: Activity[]): { errors: { id: string; reasons: string[] }[] } {
   const errors: { id: string; reasons: string[] }[] = [];
@@ -117,7 +126,10 @@ export function checkEditorialConsistency(items: Activity[]): { errors: { id: st
     if (activity.editorialStatus !== 'published') continue;
     const validation = validateActivity(activity);
     const reasons = [...validation.errors];
-    if (validation.ok) reasons.push(...passesAutomatedSafetyRules(activity).reasons);
+    if (validation.ok) {
+      if (!isSuitableWhenChildAgeIsUnknown(activity)) reasons.push('age suitability: not verified for all supported age ranges');
+      reasons.push(...passesAutomatedSafetyRules(activity).reasons);
+    }
     if (reasons.length > 0) errors.push({ id: typeof activity.id === 'string' ? activity.id : '<unknown>', reasons });
   }
   return { errors };
