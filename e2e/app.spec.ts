@@ -210,35 +210,25 @@ test('accessibility: small text color tokens meet 4.5:1 contrast against white',
   }
 });
 
-test('empty results: explains the selected filters and can reset them to show available ideas', async ({ page }) => {
+test('empty results: explains the age-verification gate and never exposes an unverified card', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Готовим для вас хорошие идеи' })).toBeVisible();
+  await expect(page.getByText('Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
 
   await page.getByRole('combobox', { name: 'Где вы сейчас?' }).selectOption('outdoor');
-  await expect(page.getByRole('heading', { name: 'По этим параметрам пока нет занятий' })).toBeVisible();
-  await expect(page.getByText(/место: на улице/)).toBeVisible();
-
-  await page.getByRole('button', { name: 'Сбросить параметры' }).click();
-  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Готовим для вас хорошие идеи' })).toBeVisible();
+  await expect(page.getByText('Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
 });
 
-test('favorites: a published safe activity can be saved and remains after reload', async ({ page }) => {
+test('favorites: empty state does not expose activities excluded by the age-verification gate', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
-  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Рассматривание прочной детской книги' }) });
-  await expect(card).toBeVisible();
-  await expect(card.getByRole('button', { name: 'В избранное' })).toBeVisible();
-
-  await card.getByRole('button', { name: 'В избранное' }).click();
-  await expect(card.getByRole('button', { name: 'Убрать из избранного' })).toBeVisible();
-  await expect(page.locator('.favorite-number')).toHaveText('1');
-
   await page.getByRole('button', { name: /Избранное/ }).click();
-  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
-
-  await page.reload();
-  await page.getByRole('button', { name: /Избранное/ }).click();
-  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
-  await expect(page.locator('.favorite-number')).toHaveText('1');
+  await expect(page.getByRole('heading', { name: 'Пока нечего добавить в избранное' })).toBeVisible();
+  await expect(page.getByText('Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
+  await expect(page.locator('.favorite-number')).toHaveText('0');
 });
