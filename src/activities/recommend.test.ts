@@ -91,7 +91,7 @@ describe('recommendation pipeline', () => {
     expect(result.reasonIfEmpty).toMatch(/проверенных для всех возрастных групп/i);
   });
   it('returns a user-readable empty state with translated filter values', () => {
-    const result = recommendActivities(ACTIVITY_CATALOG, { situation: 'move', place: 'outdoor', timeMinutes: 5 });
+    const result = recommendActivities([makeCard()], { situation: 'move', place: 'outdoor', timeMinutes: 5 });
     expect(result.items).toEqual([]);
     expect(result.reasonIfEmpty).toContain('Нет занятий, подходящих под выбранные условия');
     expect(result.reasonIfEmpty).toContain('хочется двигаться');
