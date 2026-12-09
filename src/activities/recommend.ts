@@ -1,7 +1,7 @@
-import { AGE_RANGES, ADULT_PARTICIPATION, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
+import { AGE_RANGES, ADULT_PARTICIPATION, DURATIONS, MATERIALS, PLACES, SITUATIONS, type Activity, type AdultParticipation, type AgeRange, type Material, type RecommendationInput, type RecommendationResult, type SafetyRulesResult, type ScoredActivity } from './types';
 import { validateActivity, validateActivityCollection } from './validate';
 const participationRank: Record<AdultParticipation, number> = { minimal: 0, medium: 1, high: 2 };
-const inputKeys = new Set(['situation', 'place', 'timeMinutes', 'materials', 'adultParticipation']);
+const inputKeys = new Set(['ageRange', 'situation', 'place', 'timeMinutes', 'materials', 'adultParticipation']);
 const plainObject = (v: unknown): v is Record<string, unknown> => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
   const p = Object.getPrototypeOf(v); return p === Object.prototype || p === null;
@@ -13,6 +13,7 @@ export function validateRecommendationInput(raw: unknown): RecommendationInput {
   const i = raw;
   if (i.situation !== undefined && !SITUATIONS.includes(i.situation as (typeof SITUATIONS)[number])) throw new Error('invalid situation');
   if (i.place !== undefined && !PLACES.includes(i.place as (typeof PLACES)[number])) throw new Error('invalid place');
+  if (i.ageRange !== undefined && !AGE_RANGES.includes(i.ageRange as AgeRange)) throw new Error('invalid ageRange');
   if (i.adultParticipation !== undefined && !ADULT_PARTICIPATION.includes(i.adultParticipation as AdultParticipation)) throw new Error('invalid adultParticipation');
   if (i.timeMinutes !== undefined && i.timeMinutes !== null && !(typeof i.timeMinutes === 'number' && (DURATIONS as readonly number[]).includes(i.timeMinutes))) throw new Error('invalid timeMinutes');
   if (i.materials !== undefined) {
@@ -82,9 +83,12 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
   const { valid } = validateActivityCollection(rawActivities);
   const published = valid.filter((a) => a.editorialStatus === 'published');
   const safetyEligible = published.filter((a) => passesAutomatedSafetyRules(a).rulesPassed);
-  // Age is not collected by the app. Without an age selection, only recommend cards
-  // editorially verified for every supported age range.
-  const safe = safetyEligible.filter(isSuitableWhenChildAgeIsUnknown);
+  // The selected age band is an ephemeral filter. Without a selection, keep the
+  // conservative rule and require suitability across every supported age range.
+  const selectedAgeRange = input.ageRange;
+  const safe = selectedAgeRange
+    ? safetyEligible.filter((a) => a.ageRanges.includes(selectedAgeRange))
+    : safetyEligible.filter(isSuitableWhenChildAgeIsUnknown);
   const filtered = safe.filter((a) => matchesSituation(a, input.situation) && (!input.place || a.places.includes(input.place)) && (input.timeMinutes === undefined || input.timeMinutes === null || (a.durationMinutes !== null && a.durationMinutes <= input.timeMinutes)) && matchesMaterials(a, input.materials) && (!input.adultParticipation || participationRank[a.adultParticipation] <= participationRank[input.adultParticipation]));
   if (!filtered.length) {
     const situationLabels: Record<NonNullable<RecommendationInput['situation']>, string> = {
@@ -102,7 +106,11 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
     const participationLabels: Record<AdultParticipation, string> = {
       minimal: 'минимальное', medium: 'среднее', high: 'активное',
     };
+    const ageRangeLabels: Record<AgeRange, string> = {
+      '0-1': '0–1 год', '1-3': '1–3 года', '3-6': '3–6 лет',
+    };
     const filters = [
+      input.ageRange ? `возраст: ${ageRangeLabels[input.ageRange]}` : null,
       input.situation ? `ситуация: ${situationLabels[input.situation]}` : null,
       input.place ? `место: ${placeLabels[input.place]}` : null,
       input.timeMinutes !== undefined && input.timeMinutes !== null ? `время: до ${input.timeMinutes} минут` : null,
@@ -114,7 +122,9 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
       : safetyEligible.length === 0
         ? 'Пока нет занятий, прошедших автоматические проверки безопасности.'
         : safe.length === 0
-          ? 'Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.'
+          ? input.ageRange
+            ? `Пока нет занятий, проверенных для возрастной группы ${ageRangeLabels[input.ageRange]}.`
+            : 'Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.'
           : `Нет занятий, подходящих под выбранные условия${filters.length ? `: ${filters.join('; ')}` : ''}. Измените параметры или сбросьте фильтры.`;
     return { items: [], reasonIfEmpty };
   }
@@ -125,7 +135,7 @@ export function recommendActivities(rawActivities: unknown[], rawInput: unknown)
 export function isPublished(a: Activity): boolean { return a.editorialStatus === 'published'; }
 export function passesAutomatedPublicationChecks(a: Activity): boolean {
   const validation = validateActivity(a);
-  return validation.ok && isSuitableWhenChildAgeIsUnknown(a) && passesAutomatedSafetyRules(a).rulesPassed;
+  return validation.ok && passesAutomatedSafetyRules(a).rulesPassed;
 }
 export function checkEditorialConsistency(items: Activity[]): { errors: { id: string; reasons: string[] }[] } {
   const errors: { id: string; reasons: string[] }[] = [];
@@ -134,7 +144,8 @@ export function checkEditorialConsistency(items: Activity[]): { errors: { id: st
     const validation = validateActivity(activity);
     const reasons = [...validation.errors];
     if (validation.ok) {
-      if (!isSuitableWhenChildAgeIsUnknown(activity)) reasons.push('age suitability: not verified for all supported age ranges');
+      // Age suitability is checked per selected band at recommendation time.
+      // Unknown-age recommendations still require full coverage in recommendActivities.
       reasons.push(...passesAutomatedSafetyRules(activity).reasons);
     }
     if (reasons.length > 0) errors.push({ id: typeof activity.id === 'string' ? activity.id : '<unknown>', reasons });
