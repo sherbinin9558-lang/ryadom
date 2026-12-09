@@ -289,20 +289,15 @@ test('mobile safe area: shell owns the insets once and viewport opts into safe-a
     const bodyRule = rules.find((rule) => rule instanceof CSSStyleRule && rule.selectorText === 'body') as CSSStyleRule | undefined;
     const shellRule = rules.find((rule) => rule instanceof CSSStyleRule && rule.selectorText === '.app-shell') as CSSStyleRule | undefined;
     return {
-      bodyLeft: bodyRule?.style.getPropertyValue('padding-left') ?? '',
-      bodyRight: bodyRule?.style.getPropertyValue('padding-right') ?? '',
-      shellLeft: shellRule?.style.getPropertyValue('padding-left') ?? '',
-      shellRight: shellRule?.style.getPropertyValue('padding-right') ?? '',
-      shellTop: shellRule?.style.getPropertyValue('padding-top') ?? '',
-      shellBottom: shellRule?.style.getPropertyValue('padding-bottom') ?? '',
+      bodyPadding: bodyRule?.style.getPropertyValue('padding') ?? '',
+      shellPadding: shellRule?.style.getPropertyValue('padding') ?? '',
     };
   });
-  expect(safeAreaRules.bodyLeft).toBe('');
-  expect(safeAreaRules.bodyRight).toBe('');
-  expect(safeAreaRules.shellLeft).toContain('env(safe-area-inset-left');
-  expect(safeAreaRules.shellRight).toContain('env(safe-area-inset-right');
-  expect(safeAreaRules.shellTop).toContain('env(safe-area-inset-top');
-  expect(safeAreaRules.shellBottom).toContain('env(safe-area-inset-bottom');
+  expect(safeAreaRules.bodyPadding).toBe('');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-left');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-right');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-top');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-bottom');
 
   const padding = await page.locator('.app-shell').evaluate((element) => {
     const style = getComputedStyle(element);
