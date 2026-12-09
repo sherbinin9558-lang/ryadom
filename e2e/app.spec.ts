@@ -185,6 +185,8 @@ test('privacy: child data is not collected, persisted, or sent to third-party or
 
 test('accessibility: small text color tokens meet 4.5:1 contrast against white', async ({ page }) => {
   await page.goto('/');
+  // The published book card appears by default; select a situation with no matching activity to expose the empty-state label.
+  await page.locator('.filter-grid select').first().selectOption('move');
   const contrastResults = await page.evaluate(() => {
     const selectors = ['.eyebrow', '.subtitle', '.material-filter > p', '.welcome-strip p', '.empty-kicker', 'footer'];
     const luminance = (r: number, g: number, b: number) => {
@@ -206,4 +208,34 @@ test('accessibility: small text color tokens meet 4.5:1 contrast against white',
   for (const result of contrastResults) {
     expect(result.ratio, result.selector).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test('empty results: explains the age-verification gate and never exposes an unverified card', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Готовим для вас хорошие идеи' })).toBeVisible();
+  await expect(page.getByText('Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
+
+  await page.getByRole('combobox', { name: 'Где вы сейчас?' }).selectOption('outdoor');
+  await expect(page.getByRole('heading', { name: 'Готовим для вас хорошие идеи' })).toBeVisible();
+  await expect(page.getByText('Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
+});
+
+test('favorites: empty state does not expose activities excluded by the age-verification gate', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /Избранное/ }).click();
+  await expect(page.getByRole('heading', { name: 'Пока нечего добавить в избранное' })).toBeVisible();
+  await expect(page.getByText('Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
+  await expect(page.locator('.favorite-number')).toHaveText('0');
+});
+
+test('mom-busy: safety warning remains visible and explicitly requires adult presence', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Ситуация' }).selectOption('mom-busy');
+  await expect(page.getByText('Взрослый всегда рядом')).toBeVisible();
+  await expect(page.getByText('Не оставляйте ребёнка одного. Даже если карточка не требует постоянного внимания, взрослый должен быть рядом и иметь возможность сразу вмешаться.')).toBeVisible();
 });
