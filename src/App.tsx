@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recommendActivities } from './activities/recommend';
-import { ACTIVITY_CATEGORY_LABELS, type AdultParticipation, type Material, type Place, type RecommendationInput, type Situation } from './activities/types';
+import { ACTIVITY_CATEGORY_LABELS, type AdultParticipation, type AgeRange, type Material, type Place, type RecommendationInput, type Situation } from './activities/types';
 import { ACTIVITY_CATALOG } from './data/activities';
 
 const FAVORITES_KEY = 'ryadom:favorites:v1';
@@ -18,6 +18,7 @@ const TIME_OPTIONS: { value: 5 | 10 | 20 | 40 | null; label: string }[] = [
 ];
 
 export default function App() {
+  const [ageRange, setAgeRange] = useState<AgeRange | 'any'>('any');
   const [situation, setSituation] = useState<Situation>('calm');
   const [place, setPlace] = useState<Place>('home');
   const [timeMinutes, setTimeMinutes] = useState<5 | 10 | 20 | 40 | null>(20);
@@ -29,9 +30,9 @@ export default function App() {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const detailsTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const input: RecommendationInput = { situation, place, timeMinutes, ...(materials.length === 0 ? {} : { materials }), ...(adultParticipation === 'any' ? {} : { adultParticipation }) };
-  const result = useMemo(() => recommendActivities(ACTIVITY_CATALOG, input), [situation, place, timeMinutes, materials, adultParticipation]);
-  const allEligible = useMemo(() => recommendActivities(ACTIVITY_CATALOG, {}), []);
+  const input: RecommendationInput = { ...(ageRange === 'any' ? {} : { ageRange }), situation, place, timeMinutes, ...(materials.length === 0 ? {} : { materials }), ...(adultParticipation === 'any' ? {} : { adultParticipation }) };
+  const result = useMemo(() => recommendActivities(ACTIVITY_CATALOG, input), [ageRange, situation, place, timeMinutes, materials, adultParticipation]);
+  const allEligible = useMemo(() => recommendActivities(ACTIVITY_CATALOG, ageRange === 'any' ? {} : { ageRange }), [ageRange]);
   const activeActivity = ACTIVITY_CATALOG.find((item) => item.id === activeActivityId) ?? null;
   const toggleMaterial = (value: Material) => {
     setMaterials((current) => {
@@ -46,6 +47,7 @@ export default function App() {
     try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable; app remains usable. */ }
   };
   const resetFilters = () => {
+    setAgeRange('any');
     setSituation('calm');
     setPlace('home');
     setTimeMinutes(20);
@@ -109,6 +111,15 @@ export default function App() {
           </label>
           <label>Где вы сейчас?
             <select value={place} onChange={(e) => setPlace(e.target.value as Place)}><option value="home">Дома</option><option value="outdoor">На улице</option><option value="travel">В дороге</option></select>
+          </label>
+          <label className="age-filter">Возраст ребёнка
+            <select name="ageRange" value={ageRange} onChange={(e) => setAgeRange(e.target.value as AgeRange | 'any')} aria-describedby="age-filter-hint">
+              <option value="any">Не выбран — строгий подбор 0–6</option>
+              <option value="0-1">0–1 год</option>
+              <option value="1-3">1–3 года</option>
+              <option value="3-6">3–6 лет</option>
+            </select>
+            <span className="age-filter-hint" id="age-filter-hint">Если возраст не выбран, показываются только занятия, проверенные для всех возрастных групп.</span>
           </label>
         </div>
 

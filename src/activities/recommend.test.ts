@@ -37,11 +37,23 @@ describe('automated safety rules', () => {
     expect(recommendActivities([card], {}).items).toHaveLength(0);
   });
   it('does not equate passing automated rules with editorial publication', () => { const result = recommendActivities([base], {}); expect(result.items).toHaveLength(0); });
-  it('rejects a published card that is not verified for every age range when no age is selected', () => {
+  it('keeps narrow-age cards out when no age is selected without rejecting their editorially approved ranges', () => {
     const narrow = makeCard({ ageRanges: ['1-3', '3-6'] });
     expect(recommendActivities([narrow], {}).items).toHaveLength(0);
-    expect(passesAutomatedPublicationChecks(narrow)).toBe(false);
-    expect(checkEditorialConsistency([narrow]).errors[0].reasons).toContain('age suitability: not verified for all supported age ranges');
+    expect(passesAutomatedPublicationChecks(narrow)).toBe(true);
+    expect(checkEditorialConsistency([narrow]).errors).toEqual([]);
+  });
+  it('filters a published card by the selected age range and keeps the unknown-age fallback strict', () => {
+    const narrow = makeCard({ ageRanges: ['1-3', '3-6'] });
+    expect(recommendActivities([narrow], { ageRange: '1-3' }).items).toHaveLength(1);
+    expect(recommendActivities([narrow], { ageRange: '3-6' }).items).toHaveLength(1);
+    expect(recommendActivities([narrow], { ageRange: '0-1' }).items).toHaveLength(0);
+    expect(recommendActivities([narrow], {}).items).toHaveLength(0);
+  });
+  it('explains when no published card is approved for the selected age range', () => {
+    const result = recommendActivities(ACTIVITY_CATALOG, { ageRange: '0-1' });
+    expect(result.items).toEqual([]);
+    expect(result.reasonIfEmpty).toContain('возрастной группы 0–1 год');
   });
   it('allows a published card verified for all supported age ranges', () => {
     const broad = makeCard({ ageRanges: [...AGE_RANGES] });
@@ -55,13 +67,17 @@ describe('input validation', () => {
   it('rejects arrays', () => expect(() => validateRecommendationInput([])).toThrow(/plain object/));
   it('rejects Date instances', () => expect(() => validateRecommendationInput(new Date())).toThrow(/plain object/));
   it('rejects unknown keys', () => expect(() => validateRecommendationInput({ foo: 'bar' })).toThrow(/unknown field/));
-  it('rejects child age as a recommendation input', () => expect(() => validateRecommendationInput({ ageRange: '1-3' })).toThrow(/unknown field/));
+  it('accepts a supported age band as a temporary recommendation filter', () => expect(validateRecommendationInput({ ageRange: '1-3' })).toEqual({ ageRange: '1-3' }));
+  it('rejects unsupported age bands and personal birth-date fields', () => {
+    expect(() => validateRecommendationInput({ ageRange: '0-3' })).toThrow(/invalid ageRange/);
+    expect(() => validateRecommendationInput({ dateOfBirth: '2024-01-01' })).toThrow(/unknown field/);
+  });
   it('rejects none mixed with another material', () => expect(() => validateRecommendationInput({ materials: ['none', 'paper'] })).toThrow(/none/));
   it('accepts null as an unlimited time filter', () => expect(validateRecommendationInput({ timeMinutes: null })).toEqual({ timeMinutes: null }));
 });
 
 describe('recommendation pipeline', () => {
-  it('filters by situation and place without using child age as an input', () => {
+  it('filters by situation, place, and the optional selected age band', () => {
     const card = makeCard({ situations: ['calm'], places: ['home'], ageRanges: [...AGE_RANGES], hasSmallParts: false, chokingHazard: false, active: false, supervisionRequired: false, constantAttentionRequired: false });
     expect(recommendActivities([card], { situation: 'bored' }).items).toHaveLength(0);
     expect(recommendActivities([card], { place: 'outdoor' }).items).toHaveLength(0);

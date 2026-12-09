@@ -8,12 +8,13 @@
 - PWA manifest и базовый service worker/offline cache.
 
 ## Поток данных
-UI filters → validateRecommendationInput → validateActivityCollection → editorial gate (\`published\`) → automated safety rules → filters → ranking → UI.
+UI filters (включая необязательный ageRange) → validateRecommendationInput → validateActivityCollection → editorial gate (`published`) → automated safety rules → age suitability gate → filters → ranking → UI.
 
 ## Принципы
-- UI не содержит собственных safety-решений; они централизованы в \`src/activities/recommend.ts\`.
+- UI не содержит собственных safety-решений; они централизованы в `src/activities/recommend.ts`.
 - Каталог отделён от UI.
 - Непроверенные карточки не могут попасть в выдачу.
+- Возрастная группа — только локальный фильтр в React state; без выбора возраста требуется полное покрытие 0–1, 1–3 и 3–6.
 - Избранное хранит только ID, не персональные данные.
 - Фильтры существуют только в памяти текущей сессии и не отправляются на сервер.
 - При ошибке localStorage приложение продолжает работать без сохранения избранного.
