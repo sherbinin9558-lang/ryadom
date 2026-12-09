@@ -49,7 +49,14 @@ export function passesAutomatedSafetyRules(a: Activity): SafetyRulesResult {
 function matchesSituation(a: Activity, situation?: RecommendationInput['situation']): boolean {
   if (!situation) return true;
   if (!a.situations.includes(situation)) return false;
-  if (situation === 'mom-busy' && (a.supervisionRequired || a.constantAttentionRequired || a.chokingHazard || a.active || a.adultParticipation === 'high')) return false;
+  if (situation === 'mom-busy' && (
+    !a.supervisionRequired ||
+    a.constantAttentionRequired ||
+    a.hasSmallParts ||
+    a.chokingHazard ||
+    a.active ||
+    a.adultParticipation !== 'minimal'
+  )) return false;
   return true;
 }
 function matchesMaterials(a: Activity, available?: Material[]): boolean {
