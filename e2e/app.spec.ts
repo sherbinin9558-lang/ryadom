@@ -232,3 +232,10 @@ test('favorites: empty state does not expose activities excluded by the age-veri
   await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
   await expect(page.locator('.favorite-number')).toHaveText('0');
 });
+
+test('mom-busy: safety warning remains visible and explicitly requires adult presence', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Ситуация' }).selectOption('mom-busy');
+  await expect(page.getByText('Взрослый всегда рядом')).toBeVisible();
+  await expect(page.getByText('Не оставляйте ребёнка одного. Даже если карточка не требует постоянного внимания, взрослый должен быть рядом и иметь возможность сразу вмешаться.')).toBeVisible();
+});
