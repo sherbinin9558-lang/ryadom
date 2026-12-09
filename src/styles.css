@@ -17,6 +17,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   background:
     radial-gradient(ellipse at 8% 0%, rgb(244 220 207 / 48%), transparent 34rem),
     radial-gradient(ellipse at 100% 18%, rgb(226 220 239 / 42%), transparent 30rem),
@@ -24,7 +26,7 @@ body {
 }
 button, select, input { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
-.app-shell { width: min(100% - 48px, 1060px); margin: 0 auto; padding: 54px 0 34px; }
+.app-shell { width: min(100% - 48px, 1060px); margin: 0 auto; padding: max(54px, env(safe-area-inset-top, 0px)) max(0px, env(safe-area-inset-right, 0px)) max(34px, env(safe-area-inset-bottom, 0px)) max(0px, env(safe-area-inset-left, 0px)); }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 30px; }
 .eyebrow { margin: 0 0 10px; color: #6f6872; font-size: 10px; font-weight: 800; letter-spacing: .17em; }
 h1 { margin: 0; color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; font-size: clamp(48px, 7vw, 72px); font-weight: 800; letter-spacing: -.075em; line-height: .98; }
@@ -97,12 +99,12 @@ footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 3
 .close-button { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f1edf3; color: #61566c; font-size: 24px; cursor: pointer; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #766287; outline-offset: 3px; }
 @media (max-width: 700px) {
-  .app-shell { width: min(100% - 32px, 560px); padding: 32px 0 26px; }
+  .app-shell { width: min(100% - 32px, 560px); padding: max(32px, env(safe-area-inset-top, 0px)) max(0px, env(safe-area-inset-right, 0px)) max(26px, env(safe-area-inset-bottom, 0px)) max(0px, env(safe-area-inset-left, 0px)); }
   .topbar { align-items: flex-start; }
   .filters { gap: 15px; padding: 18px; border-radius: 20px; }
 }
 @media (max-width: 560px) {
-  .app-shell { width: min(100% - 24px, 520px); padding-top: 25px; }
+  .app-shell { width: min(100% - 24px, 520px); padding-top: max(25px, env(safe-area-inset-top, 0px)); }
   .topbar { align-items: center; gap: 12px; margin-bottom: 22px; }
   h1 { font-size: 48px; }
   .subtitle { max-width: 220px; margin-top: 9px; font-size: 13px; }
