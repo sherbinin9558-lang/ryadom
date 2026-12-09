@@ -258,15 +258,32 @@ test('empty results: explains the age-verification gate and never exposes an unv
   await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
 });
 
-test('favorites: empty state does not expose activities excluded by the age-verification gate', async ({ page }) => {
+test('favorites: hidden saved activities can be restored by age selection or removed safely', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('ryadom:favorites:v1', JSON.stringify(['book-travel']));
+  });
   await page.goto('/');
 
   await page.getByRole('button', { name: /Избранное/ }).click();
-  await expect(page.getByRole('heading', { name: 'Пока нечего добавить в избранное' })).toBeVisible();
-  await expect(page.getByText('Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Сохранённые занятия пока скрыты' })).toBeVisible();
+  await expect(page.getByText(/Скрыто сохранённых занятий: 1\./)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
+  await expect(page.locator('.favorite-number')).toHaveText('1');
+
+  await page.getByRole('combobox', { name: 'Возраст ребёнка' }).selectOption('1-3');
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+  await expect(page.getByText(/Скрыто сохранённых занятий:/)).toHaveCount(0);
+  await expect(page.locator('.favorite-number')).toHaveText('1');
+
+  await page.getByRole('combobox', { name: 'Возраст ребёнка' }).selectOption('any');
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toHaveCount(0);
+  await expect(page.getByText(/Скрыто сохранённых занятий: 1\./)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Удалить скрытые из избранного' }).click();
   await expect(page.locator('.favorite-number')).toHaveText('0');
+  await expect(page.getByRole('heading', { name: 'Пока нечего добавить в избранное' })).toBeVisible();
+  await expect(page.evaluate(() => localStorage.getItem('ryadom:favorites:v1'))).resolves.toBe('[]');
 });
 
 test('mom-busy: safety warning remains visible and explicitly requires adult presence', async ({ page }) => {

@@ -54,6 +54,14 @@ export default function App() {
     setMaterials([]);
     setAdultParticipation('any');
   };
+  const visibleFavoriteIds = new Set(allEligible.items.filter(({ activity }) => favorites.includes(activity.id)).map(({ activity }) => activity.id));
+  const hiddenFavoriteIds = favorites.filter((id) => !visibleFavoriteIds.has(id));
+  const hiddenFavoriteCount = hiddenFavoriteIds.length;
+  const clearHiddenFavorites = () => {
+    const next = favorites.filter((id) => !hiddenFavoriteIds.includes(id));
+    setFavorites(next);
+    try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable; app remains usable. */ }
+  };
   const visibleItems = showFavorites ? allEligible.items.filter((x) => favorites.includes(x.activity.id)) : result.items;
 
   useEffect(() => {
@@ -150,12 +158,20 @@ export default function App() {
 
       <section className="results" aria-live="polite">
         <div className="section-heading"><div><p className="eyebrow">{showFavorites ? 'СОХРАНЁННОЕ' : 'ВАШ ВЫБОР'}</p><h2>{showFavorites ? 'Избранное' : 'Идеи для вас'}</h2></div><span className="count">{visibleItems.length}</span></div>
+        {showFavorites && hiddenFavoriteCount > 0 && (
+          <p role="status" className="empty-note">
+            Скрыто сохранённых занятий: {hiddenFavoriteCount}. Они не прошли проверку для выбранной возрастной группы или больше не опубликованы.{' '}
+            <button className="text-button" onClick={clearHiddenFavorites}>Удалить скрытые из избранного</button>
+          </p>
+        )}
         {visibleItems.length === 0 ? (
           <div className="empty-state"><div className="empty-illustration" aria-hidden="true"><span className="empty-sun">✳</span><span className="empty-orbit">♡</span></div>
             <p className="empty-kicker">{showFavorites ? 'ВАША КОЛЛЕКЦИЯ' : allEligible.items.length === 0 ? 'СОВСЕМ СКОРО' : 'ПОДБОР ПО ПАРАМЕТРАМ'}</p>
-            <h3>{showFavorites ? 'Пока нечего добавить в избранное' : allEligible.items.length === 0 ? 'Готовим для вас хорошие идеи' : 'По этим параметрам пока нет занятий'}</h3>
+            <h3>{showFavorites ? (hiddenFavoriteCount > 0 ? 'Сохранённые занятия пока скрыты' : 'Пока нечего добавить в избранное') : allEligible.items.length === 0 ? 'Готовим для вас хорошие идеи' : 'По этим параметрам пока нет занятий'}</h3>
             <p>{showFavorites
-              ? (allEligible.items.length === 0 ? 'Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.' : 'Чтобы добавить занятие, откройте его карточку и нажмите «В избранное». Сохранённые занятия появятся здесь.')
+              ? hiddenFavoriteCount > 0
+                ? 'Проверьте выбранную возрастную группу или удалите скрытые сохранения кнопкой выше. Названия занятий до подтверждения пригодности не показываются.'
+                : (allEligible.items.length === 0 ? 'Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.' : 'Чтобы добавить занятие, откройте его карточку и нажмите «В избранное». Сохранённые занятия появятся здесь.')
               : allEligible.items.length === 0
                 ? result.reasonIfEmpty ?? 'Пока нет проверенных и опубликованных занятий. Мы не показываем занятия, которые ещё не прошли проверку безопасности.'
                 : result.reasonIfEmpty ?? 'Измените параметры подбора и попробуйте снова.'}</p>
