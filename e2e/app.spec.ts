@@ -142,6 +142,7 @@ test('privacy: child data is not collected, persisted, or sent to third-party or
 
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Ситуация' }).selectOption('bored');
+  await page.getByRole('combobox', { name: 'Возраст ребёнка' }).selectOption('1-3');
 
   const storage = await page.evaluate(async () => ({
     localStorageKeys: Object.keys(localStorage),
@@ -154,8 +155,8 @@ test('privacy: child data is not collected, persisted, or sent to third-party or
     visibleNameOrBirthDateLabels: [...document.querySelectorAll('label, legend, input, select')]
       .map((element) => element.textContent ?? element.getAttribute('aria-label') ?? '')
       .filter((text) => /имя ребёнка|дата рождения|телефон/i.test(text)).length,
-    ageFilterCount: [...document.querySelectorAll('label, legend, button')]
-      .filter((element) => /возраст ребёнка|0–1 год|1–3 года|3–6 лет/i.test(element.textContent ?? '')).length,
+    ageFilterCount: document.querySelectorAll('select[name="ageRange"]').length,
+    ageSelection: (document.querySelector('select[name="ageRange"]') as HTMLSelectElement | null)?.value ?? null,
   }));
 
   const origin = new URL(page.url()).origin;
@@ -173,19 +174,54 @@ test('privacy: child data is not collected, persisted, or sent to third-party or
   expect(storage.indexedDb).toEqual([]);
   expect(storage.personalInputCount).toBe(0);
   expect(storage.visibleNameOrBirthDateLabels).toBe(0);
-  expect(storage.ageFilterCount).toBe(0);
+  expect(storage.ageFilterCount).toBe(1);
+  expect(storage.ageSelection).toBe('1-3');
   expect(cookies).toEqual([]);
   expect(externalRequests).toEqual([]);
   expect(nonGetRequests).toEqual([]);
 
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Ситуация' })).toHaveValue('calm');
+  await expect(page.getByRole('combobox', { name: 'Возраст ребёнка' })).toHaveValue('any');
 });
 
 
+
+test('age filter: selected band shows only approved cards; no selection remains strict', async ({ page }) => {
+  await page.goto('/');
+  const age = page.getByRole('combobox', { name: 'Возраст ребёнка' });
+  const book = page.getByRole('heading', { name: 'Рассматривание прочной детской книги' });
+
+  await expect(age).toHaveValue('any');
+  await expect(book).toHaveCount(0);
+
+  await age.selectOption('1-3');
+  await expect(book).toBeVisible();
+
+  await age.selectOption('0-1');
+  await expect(book).toHaveCount(0);
+  await expect(page.getByText('Пока нет занятий, проверенных для возрастной группы 0–1 год.')).toBeVisible();
+
+  await age.selectOption('3-6');
+  await expect(book).toBeVisible();
+
+  await age.selectOption('any');
+  await expect(book).toHaveCount(0);
+  await expect(page.getByText('Пока нет занятий, проверенных для всех возрастных групп 0–6 лет.')).toBeVisible();
+});
+
+test('favorites: a card remains available for the selected age band', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Возраст ребёнка' }).selectOption('1-3');
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+  await page.getByRole('button', { name: 'В избранное' }).click();
+  await page.getByRole('button', { name: /Избранное/ }).click();
+  await expect(page.getByRole('heading', { name: 'Рассматривание прочной детской книги' })).toBeVisible();
+});
+
 test('accessibility: small text color tokens meet 4.5:1 contrast against white', async ({ page }) => {
   await page.goto('/');
-  // The published book card appears by default; select a situation with no matching activity to expose the empty-state label.
+  // The unknown-age default is intentionally strict; select a context with no matching activity to expose the empty-state label.
   await page.locator('.filter-grid select').first().selectOption('move');
   const contrastResults = await page.evaluate(() => {
     const selectors = ['.eyebrow', '.subtitle', '.material-filter > p', '.welcome-strip p', '.empty-kicker', 'footer'];
