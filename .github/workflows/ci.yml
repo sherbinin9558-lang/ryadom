@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, design/premium-family-ui, qa/mobile-accessibility, feature/initial-project-upload, qa/e2e-mobile-ci, fix/ci-and-activity-safety, feat/activity-editorial-contract, review/activity-card-safety-copy, test/a11y-keyboard-reflow, fix/a11y-select-focus]
+    branches: [main, develop, design/premium-family-ui, qa/mobile-accessibility, feature/initial-project-upload, qa/e2e-mobile-ci, fix/ci-and-activity-safety, feat/activity-editorial-contract, review/activity-card-safety-copy, test/a11y-keyboard-reflow, fix/a11y-select-focus, integration/full-mvp-safety-privacy-pwa, fix/no-child-age-filter-and-readme, fix/require-broad-age-suitability, test/recommendation-filter-coverage, fix/no-age-ui-and-favorites-empty-state, fix/mom-busy-supervision-guard]
   pull_request:
-    branches: [main, develop, feature/initial-project-upload, fix/ci-and-activity-safety, feat/activity-editorial-contract, test/a11y-keyboard-reflow]
+    branches: [main, develop, feature/initial-project-upload, fix/ci-and-activity-safety, feat/activity-editorial-contract, test/a11y-keyboard-reflow, integration/full-mvp-safety-privacy-pwa, fix/no-child-age-filter-and-readme, test/recommendation-filter-coverage, fix/no-age-ui-and-favorites-empty-state]
 
 permissions:
   contents: read

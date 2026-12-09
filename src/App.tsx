@@ -45,6 +45,13 @@ export default function App() {
     setFavorites(next);
     try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(next)); } catch { /* Storage may be unavailable; app remains usable. */ }
   };
+  const resetFilters = () => {
+    setSituation('calm');
+    setPlace('home');
+    setTimeMinutes(20);
+    setMaterials([]);
+    setAdultParticipation('any');
+  };
   const visibleItems = showFavorites ? allEligible.items.filter((x) => favorites.includes(x.activity.id)) : result.items;
 
   useEffect(() => {
@@ -134,13 +141,18 @@ export default function App() {
         <div className="section-heading"><div><p className="eyebrow">{showFavorites ? 'СОХРАНЁННОЕ' : 'ВАШ ВЫБОР'}</p><h2>{showFavorites ? 'Избранное' : 'Идеи для вас'}</h2></div><span className="count">{visibleItems.length}</span></div>
         {visibleItems.length === 0 ? (
           <div className="empty-state"><div className="empty-illustration" aria-hidden="true"><span className="empty-sun">✳</span><span className="empty-orbit">♡</span></div>
-            <p className="empty-kicker">{showFavorites ? 'ВАША КОЛЛЕКЦИЯ' : 'СОВСЕМ СКОРО'}</p>
-            <h3>{showFavorites ? 'Здесь будут любимые занятия' : 'Готовим для вас хорошие идеи'}</h3>
-            <p>{showFavorites ? 'Сохраняйте понравившиеся занятия, и они появятся здесь.' : 'Сейчас карточки проходят ручную проверку по возрасту, материалам и безопасности. Мы добавим их после проверки — не будем предлагать непроверенные занятия.'}</p>
+            <p className="empty-kicker">{showFavorites ? 'ВАША КОЛЛЕКЦИЯ' : allEligible.items.length === 0 ? 'СОВСЕМ СКОРО' : 'ПОДБОР ПО ПАРАМЕТРАМ'}</p>
+            <h3>{showFavorites ? 'Пока нечего добавить в избранное' : allEligible.items.length === 0 ? 'Готовим для вас хорошие идеи' : 'По этим параметрам пока нет занятий'}</h3>
+            <p>{showFavorites
+              ? (allEligible.items.length === 0 ? 'Пока нет проверенных и опубликованных занятий. Когда карточки появятся, вы сможете сохранять понравившиеся здесь.' : 'Чтобы добавить занятие, откройте его карточку и нажмите «В избранное». Сохранённые занятия появятся здесь.')
+              : allEligible.items.length === 0
+                ? result.reasonIfEmpty ?? 'Пока нет проверенных и опубликованных занятий. Мы не показываем занятия, которые ещё не прошли проверку безопасности.'
+                : result.reasonIfEmpty ?? 'Измените параметры подбора и попробуйте снова.'}</p>
+            {!showFavorites && allEligible.items.length > 0 && <button className="text-button" onClick={resetFilters}>Сбросить параметры</button>}
             <span className="empty-note">Безопасность важнее количества идей</span>
           </div>
         ) : visibleItems.map(({ activity }) => (
-          <article className="activity-card" key={activity.id}><div><p className="card-meta">{ACTIVITY_CATEGORY_LABELS[activity.category]} · {activity.durationMinutes === null ? 'Время не указано' : `${activity.durationMinutes} мин`} · {activity.ageRanges.join(', ')}</p><h3>{activity.title}</h3><p>{activity.shortDescription}</p><ul className="card-safety" aria-label="Ограничения и безопасность">{activity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul><button className="text-button" onClick={(event) => { detailsTriggerRef.current = event.currentTarget; setActiveActivityId(activity.id); }}>Подробнее</button><button className="text-button secondary-action" onClick={() => toggleFavorite(activity.id)}>{favorites.includes(activity.id) ? 'Убрать из избранного' : 'В избранное'}</button></div></article>
+          <article className="activity-card" key={activity.id}><div><p className="card-meta">{ACTIVITY_CATEGORY_LABELS[activity.category]} · {activity.durationMinutes === null ? 'Время не указано' : `${activity.durationMinutes} мин`}</p><h3>{activity.title}</h3><p>{activity.shortDescription}</p><ul className="card-safety" aria-label="Ограничения и безопасность">{activity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul><button className="text-button" onClick={(event) => { detailsTriggerRef.current = event.currentTarget; setActiveActivityId(activity.id); }}>Подробнее</button><button className="text-button secondary-action" onClick={() => toggleFavorite(activity.id)}>{favorites.includes(activity.id) ? 'Убрать из избранного' : 'В избранное'}</button></div></article>
         ))}
         {activeActivity && <div className="details-backdrop" role="presentation" onClick={() => setActiveActivityId(null)}><section className="details-panel" role="dialog" aria-modal="true" aria-labelledby="activity-title" onClick={(e) => e.stopPropagation()}><button ref={closeButtonRef} className="close-button" onClick={() => setActiveActivityId(null)} aria-label="Закрыть">×</button><p className="eyebrow">ИНСТРУКЦИЯ</p><h2 id="activity-title">{activeActivity.title}</h2><p>{activeActivity.shortDescription}</p><h3>Подготовка</h3><p>{activeActivity.preparation}</p><h3>Шаги</h3><ol>{activeActivity.steps.map((step) => <li key={step}>{step}</li>)}</ol><h3>Проще</h3><p>{activeActivity.simplerVariant}</p><h3>Сложнее</h3><p>{activeActivity.harderVariant}</p><h3>Важно</h3><ul>{activeActivity.safetyNotes.map((note) => <li key={note}>{note}</li>)}</ul></section></div>}
       </section>
