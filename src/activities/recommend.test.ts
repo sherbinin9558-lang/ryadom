@@ -78,11 +78,39 @@ describe('recommendation pipeline', () => {
     expect(recommendActivities([card], { adultParticipation: 'medium' }).items).toHaveLength(0);
     expect(recommendActivities([card], { adultParticipation: 'high' }).items).toHaveLength(1);
   });
-  it('does not suggest supervised or active activities for the adult-busy situation', () => {
-    const supervised = makeCard({ situations: ['mom-busy'], supervisionRequired: true, constantAttentionRequired: true, adultParticipation: 'medium', hasSmallParts: false, chokingHazard: false, active: false });
-    const lowDemand = makeCard({ situations: ['mom-busy'], supervisionRequired: false, constantAttentionRequired: false, adultParticipation: 'minimal', hasSmallParts: false, chokingHazard: false, active: false });
-    expect(recommendActivities([supervised], { situation: 'mom-busy' }).items).toHaveLength(0);
-    expect(recommendActivities([lowDemand], { situation: 'mom-busy' }).items).toHaveLength(1);
+  it('allows only low-participation activities that still require an adult nearby for the adult-busy situation', () => {
+    const suitable = makeCard({
+      situations: ['mom-busy'],
+      supervisionRequired: true,
+      constantAttentionRequired: false,
+      adultParticipation: 'minimal',
+      hasSmallParts: false,
+      chokingHazard: false,
+      active: false,
+    });
+    expect(recommendActivities([suitable], { situation: 'mom-busy' }).items).toHaveLength(1);
+  });
+
+  it.each([
+    ['no adult supervision', { supervisionRequired: false }],
+    ['continuous attention', { constantAttentionRequired: true }],
+    ['small parts', { hasSmallParts: true }],
+    ['choking hazard', { chokingHazard: true }],
+    ['active movement', { active: true }],
+    ['medium adult participation', { adultParticipation: 'medium' as const }],
+    ['high adult participation', { adultParticipation: 'high' as const }],
+  ])('rejects mom-busy activities with %s', (_label, overrides) => {
+    const card = makeCard({
+      situations: ['mom-busy'],
+      supervisionRequired: true,
+      constantAttentionRequired: false,
+      adultParticipation: 'minimal',
+      hasSmallParts: false,
+      chokingHazard: false,
+      active: false,
+      ...overrides,
+    });
+    expect(recommendActivities([card], { situation: 'mom-busy' }).items).toHaveLength(0);
   });
 
   it('does not expose drafts or cards without broad age suitability', () => {
