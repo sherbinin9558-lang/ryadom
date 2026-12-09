@@ -275,3 +275,34 @@ test('mom-busy: safety warning remains visible and explicitly requires adult pre
   await expect(page.getByText('Взрослый всегда рядом')).toBeVisible();
   await expect(page.getByText('Не оставляйте ребёнка одного. Даже если карточка не требует постоянного внимания, взрослый должен быть рядом и иметь возможность сразу вмешаться.')).toBeVisible();
 });
+
+test('mobile safe area: shell owns the insets once and viewport opts into safe-area support', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
+  expect(viewport).toContain('viewport-fit=cover');
+
+  const safeAreaRules = await page.evaluate(() => {
+    const rules = [...document.styleSheets].flatMap((sheet) => {
+      try { return [...sheet.cssRules]; } catch { return []; }
+    });
+    const bodyRule = rules.find((rule) => rule instanceof CSSStyleRule && rule.selectorText === 'body') as CSSStyleRule | undefined;
+    const shellRule = rules.find((rule) => rule instanceof CSSStyleRule && rule.selectorText === '.app-shell') as CSSStyleRule | undefined;
+    return {
+      bodyPadding: bodyRule?.style.getPropertyValue('padding') ?? '',
+      shellPadding: shellRule?.style.getPropertyValue('padding') ?? '',
+    };
+  });
+  expect(safeAreaRules.bodyPadding).toBe('');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-left');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-right');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-top');
+  expect(safeAreaRules.shellPadding).toContain('env(safe-area-inset-bottom');
+
+  const padding = await page.locator('.app-shell').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { top: Number.parseFloat(style.paddingTop), bottom: Number.parseFloat(style.paddingBottom) };
+  });
+  expect(padding.top).toBeGreaterThanOrEqual(25);
+  expect(padding.bottom).toBeGreaterThanOrEqual(26);
+});
